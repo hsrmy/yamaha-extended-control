@@ -17,10 +17,11 @@ import { startSync } from "./yxc/events";
 
 streamDeck.logger.setLevel("info");
 
+// Fires when the device address is changed in the Property Inspector.
 streamDeck.settings.onDidReceiveGlobalSettings((ev) => {
   const { ipAddress, port } = ev.settings as GlobalSettings;
   streamDeck.logger.info(`Received global settings: ${ipAddress}:${port}`);
-  // Load the state of the (possibly new) device and keep the event subscription alive.
+  // Load the state of the new device; the listener and timer keep running.
   startSync();
 });
 
@@ -42,4 +43,9 @@ for (const action of [
   streamDeck.actions.registerAction(action);
 }
 
-streamDeck.connect();
+// Global settings events no longer fire on startup (SDK v3), so start
+// syncing with the configured device once connected.
+streamDeck
+  .connect()
+  .then(startSync)
+  .catch((error) => streamDeck.logger.error("connect failed", error));

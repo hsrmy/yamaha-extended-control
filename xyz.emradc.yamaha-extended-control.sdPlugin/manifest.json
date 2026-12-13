@@ -1,6 +1,6 @@
 {
   "Name": "Yamaha Extended Control Plugin",
-  "Version": "0.2.0.0",
+  "Version": "0.3.0.0",
   "Author": "hsrmy",
   "Actions": [
     {
@@ -219,7 +219,7 @@
   "Icon": "imgs/plugin/marketplace",
   "SDKVersion": 3,
   "Software": {
-    "MinimumVersion": "6.9"
+    "MinimumVersion": "7.1"
   },
   "OS": [
     {
@@ -232,7 +232,7 @@
     }
   ],
   "Nodejs": {
-    "Version": "20",
+    "Version": "24",
     "Debug": "enabled"
   },
   "UUID": "xyz.emradc.yamaha-extended-control"

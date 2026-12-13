@@ -10,7 +10,7 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 import type { Item } from "../types/sdpi";
 import type { ZoneId } from "../types/yxc";
 import { eventOf, toItems } from "../libs/common";
-import { Binder, Render, show, TitleTarget, unbindDisplay } from "../libs/display";
+import { Binder, Render, show, unbindDisplay } from "../libs/display";
 import { getZoneIds } from "../yxc/client";
 
 /** Settings shared by zone actions: the zone the key controls. */
@@ -41,11 +41,11 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
   }
 
   override onWillAppear(ev: WillAppearEvent<T>): void {
-    this.bind(ev.action.id, ev.action, ev.payload.settings);
+    this.bind(ev.action, ev.payload.settings);
   }
 
   override onDidReceiveSettings(ev: DidReceiveSettingsEvent<T>): void {
-    this.bind(ev.action.id, ev.action, ev.payload.settings);
+    this.bind(ev.action, ev.payload.settings);
   }
 
   override onWillDisappear(ev: WillDisappearEvent<T>): void {
@@ -68,12 +68,18 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
     }
   }
 
-  private bind(id: string, target: TitleTarget, settings: Partial<T>): void {
+  private bind(action: WillAppearEvent<T>["action"], settings: Partial<T>): void {
+    // Only keys and dials have a title (Neo Infobar actions do not).
+    if (!action.isKey() && !action.isDial()) {
+      unbindDisplay(action.id);
+      return;
+    }
+
     const binder = this.display?.(settings);
     if (binder) {
-      binder(id, target);
+      binder(action.id, action);
     } else {
-      unbindDisplay(id);
+      unbindDisplay(action.id);
     }
   }
 }

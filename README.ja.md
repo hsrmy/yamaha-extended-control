@@ -30,7 +30,7 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 
 ## 動作要件
 
-- Elgato Stream Deck ソフトウェア **6.9** 以降
+- Elgato Stream Deck ソフトウェア **7.1** 以降
 - macOS **12** 以降 / Windows **10** 以降
 - ローカルネットワーク上にYXC対応のYamaha AVアンプ
 
@@ -60,7 +60,7 @@ Stream Deckカテゴリのプラグインアイコンから **グローバル設
 
 ### 前提条件
 
-- Node.js 20
+- Node.js 24
 - Elgato Stream Deck CLI（`@elgato/cli`）
 
 ### セットアップ

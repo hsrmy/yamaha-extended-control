@@ -30,7 +30,7 @@ Keys show the current state of the device (power, volume, input, playback status
 
 ## Requirements
 
-- Elgato Stream Deck software **6.9** or later
+- Elgato Stream Deck software **7.1** or later
 - macOS **12** or later / Windows **10** or later
 - A Yamaha AV receiver with YXC (Extended Control) support on the local network
 
@@ -60,7 +60,7 @@ Each action button has its own settings for **Zone** and **Action** type, which 
 
 ### Prerequisites
 
-- Node.js 20
+- Node.js 24
 - Elgato Stream Deck CLI (`@elgato/cli`)
 
 ### Setup
