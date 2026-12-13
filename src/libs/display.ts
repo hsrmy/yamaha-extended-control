@@ -1,9 +1,8 @@
 import streamDeck from "@elgato/streamdeck";
 
-import type { ZoneId } from "../types/yxc";
-import { getZoneState, onZoneStateChange, ZoneState } from "../yxc/state";
+import { getState, onStateChange, Topic, TopicState, ZoneState } from "../yxc/state";
 
-/** Builds a key title from the zone state. */
+/** Builds a key title from a zone's state. */
 export type Render = (state: ZoneState) => string;
 
 /** The part of a key action that status display needs. */
@@ -11,43 +10,40 @@ export type TitleTarget = {
   setTitle: (title: string) => Promise<void>;
 };
 
+/** Shows some state on the key `id`; see {@link show}. */
+export type Binder = (id: string, target: TitleTarget) => void;
+
 type Binding = {
-  action: TitleTarget;
-  zone: ZoneId;
-  render: Render;
+  topic: Topic;
+  draw: () => void;
 };
 
 const bindings = new Map<string, Binding>();
 
-const draw = ({ action, zone, render }: Binding): void => {
-  action
-    .setTitle(render(getZoneState(zone)))
-    .catch((error) => streamDeck.logger.error("setTitle failed", error));
-};
-
 /**
- * Shows the zone state on the key `id` and keeps it updated.
- * Binding the same `id` again replaces the previous binding (use this when
- * the key's settings change).
+ * Describes a key title built from the state of `topic` (a zone or a
+ * playback source). The returned binder shows it on a key and keeps it
+ * updated; binding the same key again replaces the previous binding.
  */
-export const bindDisplay = (
-  id: string,
-  action: TitleTarget,
-  zone: ZoneId,
-  render: Render,
-): void => {
-  const binding = { action, zone, render };
-  bindings.set(id, binding);
-  draw(binding);
-};
+export const show =
+  <K extends Topic>(topic: K, render: (state: TopicState[K]) => string): Binder =>
+  (id, target) => {
+    const draw = (): void => {
+      target
+        .setTitle(render(getState(topic)))
+        .catch((error) => streamDeck.logger.error("setTitle failed", error));
+    };
+    bindings.set(id, { topic, draw });
+    draw();
+  };
 
 export const unbindDisplay = (id: string): void => {
   bindings.delete(id);
 };
 
-onZoneStateChange((changed) => {
+onStateChange((changed) => {
   for (const binding of bindings.values()) {
-    if (binding.zone === changed) draw(binding);
+    if (binding.topic === changed) binding.draw();
   }
 });
 

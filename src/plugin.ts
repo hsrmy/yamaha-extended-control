@@ -10,6 +10,9 @@ import { SetSoundProgramAction } from "./actions/sound-program";
 import { RecallSceneAction } from "./actions/scene";
 import { SoundAdjustAction } from "./actions/sound-adjust";
 import { SoundModeAction } from "./actions/sound-mode";
+import { PlaybackAction } from "./actions/playback";
+import { TunerAction } from "./actions/tuner";
+import { RecallPresetAction } from "./actions/preset";
 import { startSync } from "./yxc/events";
 
 streamDeck.logger.setLevel("info");
@@ -32,6 +35,9 @@ for (const action of [
   new RecallSceneAction(),
   new SoundAdjustAction(),
   new SoundModeAction(),
+  new PlaybackAction(),
+  new TunerAction(),
+  new RecallPresetAction(),
 ]) {
   streamDeck.actions.registerAction(action);
 }

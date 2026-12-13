@@ -20,10 +20,13 @@ A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha 
 | **Scene** | Recall a scene |
 | **Sound Adjust** | Raise or lower balance, dialogue level/lift, subwoofer volume, bass, treble, or equalizer low/mid/high by one step |
 | **Sound Mode** | Select the tone control or equalizer mode. Bass, treble, and equalizer values only take effect when the mode is `manual` |
+| **Playback** | Net/USB or CD: play, pause, play/pause, stop, previous, next, rewind / fast forward (while held), repeat, shuffle, CD tray |
+| **Tuner** | Change band (AM / FM / DAB), tune or seek up / down, next / previous preset |
+| **Preset** | Recall a tuner or Net/USB preset in a zone (this also switches the zone's input) |
 
 All actions support multi-zone devices (main, zone2, zone3, …).
 
-Power, Volume, Mute, and Input keys show the current state of the device. The plugin listens for YXC event notifications on UDP port **41100**, so the device must be able to send packets to your computer on that port.
+Keys show the current state of the device (power, volume, input, playback status, tuner station, and so on). The plugin listens for YXC event notifications on UDP port **41100**, so the device must be able to send packets to your computer on that port.
 
 ## Requirements
 
@@ -86,7 +89,7 @@ Rollup compiles TypeScript sources under `src/` and outputs to `xyz.emradc.yamah
 src/
 ├── plugin.ts              # Entry point, registers all actions
 ├── actions/               # Stream Deck actions
-│   ├── base.ts            # ZoneAction: key title display and Property Inspector dropdowns
+│   ├── base.ts            # DeviceAction / ZoneAction: key title display and Property Inspector dropdowns
 │   ├── power.ts           # Power action
 │   ├── volume.ts          # Volume & Mute actions
 │   ├── input.ts           # Input action
@@ -95,14 +98,17 @@ src/
 │   ├── sound-program.ts   # Sound program action
 │   ├── scene.ts           # Scene action
 │   ├── sound-adjust.ts    # Balance / dialogue / subwoofer / tone / equalizer step action
-│   └── sound-mode.ts      # Tone control / equalizer mode action
+│   ├── sound-mode.ts      # Tone control / equalizer mode action
+│   ├── playback.ts        # Net/USB and CD playback action
+│   ├── tuner.ts           # Tuner band / tuning / preset switching action
+│   └── preset.ts          # Tuner and Net/USB preset recall action
 ├── yxc/                   # Communication with the device
-│   ├── client.ts          # HTTP client, features (zones, inputs, scenes, sound programs)
+│   ├── client.ts          # HTTP client, features (zones, inputs, sources, scenes, presets, sound programs)
 │   ├── command.ts         # Sends a control command and shows OK / Alert
 │   ├── events.ts          # Receives YXC event notifications (UDP 41100), keeps subscription alive
-│   └── state.ts           # Last known zone state
+│   └── state.ts           # Last known state of each zone and playback source
 ├── libs/
-│   ├── display.ts         # Shows zone state on keys
+│   ├── display.ts         # Shows zone / source state on keys
 │   └── common.ts          # Utility functions (dropdown items, event names)
 ├── types/                 # TypeScript type definitions
 └── ui/                    # Property Inspector HTML/TS

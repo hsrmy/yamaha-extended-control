@@ -3,6 +3,7 @@ import streamDeck from "@elgato/streamdeck";
 import type {
   GetFeaturesResponse,
   GetSoundProgramListResponse,
+  SourceId,
   ZoneFeatures,
   ZoneId,
 } from "../types/yxc";
@@ -72,6 +73,37 @@ export const getZoneFeatures = async (zone: ZoneId): Promise<ZoneFeatures | unde
 export const getSceneNumbers = async (zone: ZoneId): Promise<number[]> => {
   const sceneNum = (await getZoneFeatures(zone))?.scene_num ?? 0;
   return Array.from({ length: sceneNum }, (_, i) => i + 1);
+};
+
+/** Playback sources the device has (tuner, Net/USB, CD). */
+export const getSourceIds = async (): Promise<SourceId[]> => {
+  const features = await getFeatures();
+  const sources: SourceId[] = [];
+
+  if (features.netusb) sources.push("netusb");
+  if (features.tuner) sources.push("tuner");
+  if (features.system?.input_list.some((input) => input.id === "cd")) sources.push("cd");
+
+  return sources;
+};
+
+/** Preset numbers of a source, from 1 to the number the device reports. */
+export const getPresetNumbers = async (source: "tuner" | "netusb"): Promise<number[]> => {
+  const num = (await getFeatures())[source]?.preset.num ?? 0;
+  return Array.from({ length: num }, (_, i) => i + 1);
+};
+
+/**
+ * The `band` values tuner presets are recalled with: "common" when presets
+ * are shared by all bands, otherwise the bands the tuner has.
+ */
+export const getTunerPresetBands = async (): Promise<string[]> => {
+  const tuner = (await getFeatures()).tuner;
+  if (!tuner) return [];
+  if (tuner.preset.type === "common") return ["common"];
+
+  const bands: string[] = ["am", "fm", "dab"];
+  return bands.filter((band) => tuner.func_list.some((func) => func === band));
 };
 
 /** Sound programs the device supports in `zone`. Empty if the request fails. */

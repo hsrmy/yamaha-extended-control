@@ -162,6 +162,54 @@
           "TitleAlignment": "bottom"
         }
       ]
+    },
+    {
+      "Name": "Playback",
+      "UUID": "xyz.emradc.yamaha-extended-control.playback",
+      "PropertyInspectorPath": "ui/playback.html",
+      "Icon": "imgs/actions/playback",
+      "Tooltip": "Controls Net/USB or CD playback (play, pause, skip, fast forward, repeat, shuffle, tray).",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/playback",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Tuner",
+      "UUID": "xyz.emradc.yamaha-extended-control.tuner",
+      "PropertyInspectorPath": "ui/tuner.html",
+      "Icon": "imgs/actions/tuner",
+      "Tooltip": "Changes the tuner band, tunes or seeks, or switches to the next or previous preset.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/tuner",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Preset",
+      "UUID": "xyz.emradc.yamaha-extended-control.preset",
+      "PropertyInspectorPath": "ui/preset.html",
+      "Icon": "imgs/actions/preset",
+      "Tooltip": "Recalls a tuner or Net/USB preset in a zone.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/preset",
+          "TitleAlignment": "bottom"
+        }
+      ]
     }
   ],
   "Category": "Yamaha Extended Control Plugin",

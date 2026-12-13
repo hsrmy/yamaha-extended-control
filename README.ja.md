@@ -20,10 +20,13 @@ Yamaha AVアンプを [Yamaha Extended Control (YXC) API](https://developer.yama
 | **Scene** | シーンの呼び出し |
 | **Sound Adjust** | バランス、ダイアログレベル・リフト、サブウーファー音量、低音・高音、イコライザー（Low / Mid / High）を1段階ずつ上げ下げ |
 | **Sound Mode** | トーンコントロール、イコライザーのモードを選択。低音・高音・イコライザーの値は、モードが `manual` のときのみ有効 |
+| **Playback** | Net/USB・CD の再生、一時停止、再生/一時停止、停止、前の曲、次の曲、巻き戻し・早送り（押している間）、リピート、シャッフル、CD トレイ |
+| **Tuner** | バンド切替（AM / FM / DAB）、周波数の上下・シーク、プリセットの前後 |
+| **Preset** | Tuner・Net/USB のプリセットをゾーンで呼び出し（ゾーンの入力も切り替わります） |
 
 マルチゾーン対応（main、zone2、zone3 など）。
 
-Power、Volume、Mute、Input のボタンには、アンプの現在の状態が表示されます。プラグインは YXC のイベント通知を UDP ポート **41100** で受信するため、アンプからこのポートへパケットを届けられる必要があります。
+ボタンには、アンプの現在の状態（電源、音量、入力、再生状態、受信中の局など）が表示されます。プラグインは YXC のイベント通知を UDP ポート **41100** で受信するため、アンプからこのポートへパケットを届けられる必要があります。
 
 ## 動作要件
 
@@ -86,7 +89,7 @@ Rollup が `src/` 以下の TypeScript をコンパイルし、`xyz.emradc.yamah
 src/
 ├── plugin.ts              # エントリポイント、全アクションを登録
 ├── actions/               # Stream Deck のアクション
-│   ├── base.ts            # ZoneAction：ボタンの状態表示とプロパティインスペクターの選択肢
+│   ├── base.ts            # DeviceAction / ZoneAction：ボタンの状態表示とプロパティインスペクターの選択肢
 │   ├── power.ts           # 電源アクション
 │   ├── volume.ts          # 音量・ミュートアクション
 │   ├── input.ts           # 入力切替アクション
@@ -95,14 +98,17 @@ src/
 │   ├── sound-program.ts   # サウンドプログラムアクション
 │   ├── scene.ts           # シーンアクション
 │   ├── sound-adjust.ts    # バランス・ダイアログ・サブウーファー・トーン・イコライザーの1段階調整
-│   └── sound-mode.ts      # トーンコントロール・イコライザーのモード切替
+│   ├── sound-mode.ts      # トーンコントロール・イコライザーのモード切替
+│   ├── playback.ts        # Net/USB・CD の再生操作
+│   ├── tuner.ts           # チューナーのバンド・選局・プリセット切替
+│   └── preset.ts          # Tuner・Net/USB のプリセット呼び出し
 ├── yxc/                   # アンプとの通信
-│   ├── client.ts          # HTTPクライアント、機能情報（ゾーン、入力、シーン、サウンドプログラム）
+│   ├── client.ts          # HTTPクライアント、機能情報（ゾーン、入力、ソース、シーン、プリセット、サウンドプログラム）
 │   ├── command.ts         # 操作コマンドを送信し、OK / Alert を表示
 │   ├── events.ts          # YXC イベント通知を受信（UDP 41100）し、購読を維持
-│   └── state.ts           # ゾーンの最新状態を保持
+│   └── state.ts           # ゾーンと再生ソースの最新状態を保持
 ├── libs/
-│   ├── display.ts         # ボタンにゾーンの状態を表示
+│   ├── display.ts         # ボタンにゾーン・ソースの状態を表示
 │   └── common.ts          # ユーティリティ関数（選択肢の生成、イベント名の取得）
 ├── types/                 # TypeScript 型定義
 └── ui/                    # プロパティインスペクター HTML/TS

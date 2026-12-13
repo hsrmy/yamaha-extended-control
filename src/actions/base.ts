@@ -10,10 +10,10 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 import type { Item } from "../types/sdpi";
 import type { ZoneId } from "../types/yxc";
 import { eventOf, toItems } from "../libs/common";
-import { bindDisplay, Render, TitleTarget, unbindDisplay } from "../libs/display";
+import { Binder, Render, show, TitleTarget, unbindDisplay } from "../libs/display";
 import { getZoneIds } from "../yxc/client";
 
-/** Settings shared by every action: the zone it controls. */
+/** Settings shared by zone actions: the zone the key controls. */
 export type ZoneSettings = JsonObject & { zone: ZoneId };
 
 /** Builds the options of one Property Inspector dropdown from the key's settings. */
@@ -25,16 +25,16 @@ export const zoneOf = (settings?: { zone?: ZoneId }): ZoneId => settings?.zone ?
 const zoneItems = async (): Promise<Item[]> => toItems(await getZoneIds());
 
 /**
- * Base for actions that control one zone.
+ * Base for all actions.
  *
- * - Override `render` to show the zone state as the key title; it is kept
+ * - Override `display` to show device state as the key title; it is kept
  *   up to date as the device reports changes.
  * - Override `datasources` to fill Property Inspector dropdowns. Each key is
  *   the `datasource` name used in the HTML. "getZones" is always provided.
  */
-export abstract class ZoneAction<T extends ZoneSettings> extends SingletonAction<T> {
-  /** Returns how to draw the key title for these settings. */
-  protected render?(settings: Partial<T>): Render;
+export abstract class DeviceAction<T extends JsonObject> extends SingletonAction<T> {
+  /** Returns what to show on the key for these settings, or nothing. */
+  protected display?(settings: Partial<T>): Binder | undefined;
 
   protected datasources(): Record<string, Datasource<T>> {
     return {};
@@ -69,7 +69,24 @@ export abstract class ZoneAction<T extends ZoneSettings> extends SingletonAction
   }
 
   private bind(id: string, target: TitleTarget, settings: Partial<T>): void {
-    if (!this.render) return;
-    bindDisplay(id, target, zoneOf(settings), this.render(settings));
+    const binder = this.display?.(settings);
+    if (binder) {
+      binder(id, target);
+    } else {
+      unbindDisplay(id);
+    }
+  }
+}
+
+/**
+ * Base for actions that control one zone. Override `render` to show the
+ * zone's state on the key.
+ */
+export abstract class ZoneAction<T extends ZoneSettings> extends DeviceAction<T> {
+  /** Returns how to draw the key title from the zone state, for these settings. */
+  protected render?(settings: Partial<T>): Render;
+
+  protected override display(settings: Partial<T>): Binder | undefined {
+    return this.render ? show(zoneOf(settings), this.render(settings)) : undefined;
   }
 }

@@ -36,6 +36,8 @@ export interface BaseResponse {
 }
 
 export type ZoneId = "main" | "zone2" | "zone3" | "zone4";
+/** Playback sources with their own API path, e.g. `/v1/netusb/getPlayInfo`. */
+export type SourceId = "netusb" | "tuner" | "cd";
 export type TunerBand = "am" | "fm" | "dab";
 export type TunerPresetBand = "common" | TunerBand;
 export type PowerStatus = "on" | "standby";

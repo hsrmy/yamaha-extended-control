@@ -1,9 +1,9 @@
 import { createSocket, Socket } from "node:dgram";
 import streamDeck from "@elgato/streamdeck";
 
-import type { EventData, GetZoneStatusResponse, ZoneId } from "../types/yxc";
-import { EVENT_PORT, getZoneIds, yxcGet } from "./client";
-import { getZoneState, updateZoneState, ZoneState } from "./state";
+import type { BaseResponse, EventData, SourceId, ZoneId } from "../types/yxc";
+import { EVENT_PORT, getSourceIds, getZoneIds, yxcGet } from "./client";
+import { getState, TopicState, updateState, ZoneState } from "./state";
 
 /** Re-sends a request this often so the device keeps sending events (it times out after 10 minutes). */
 const KEEP_ALIVE_MS = 5 * 60 * 1000;
@@ -14,34 +14,85 @@ let socket: Socket | undefined;
 let keepAlive: ReturnType<typeof setInterval> | undefined;
 
 /**
- * Fetches `getStatus` for one zone, stores it, and returns the zone's state.
- * If the device rejects the request, the previous state is returned.
+ * GETs a status path, stores the result under `topic`, and returns the
+ * topic's state. If the device rejects the request, the previous state is
+ * returned.
  */
-export const refreshZone = async (zone: ZoneId): Promise<ZoneState> => {
-  const res = await yxcGet<GetZoneStatusResponse>(`/v1/${zone}/getStatus`);
+const refresh = async <K extends ZoneId | SourceId>(
+  topic: K,
+  path: string,
+): Promise<TopicState[K]> => {
+  const res = await yxcGet<BaseResponse & TopicState[K]>(path);
 
   if (res.response_code === 0) {
-    updateZoneState(zone, res);
+    updateState(topic, res);
   } else {
-    streamDeck.logger.error("getStatus failed", { zone, response_code: res.response_code });
+    streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
   }
 
-  return getZoneState(zone);
+  return getState(topic);
 };
 
-/** Fetches the status of every zone the device has. */
-const refreshAll = async (): Promise<void> => {
-  const zones = await getZoneIds();
+/** Fetches `getStatus` for one zone and returns its state. */
+export const refreshZone = (zone: ZoneId): Promise<ZoneState> =>
+  refresh(zone, `/v1/${zone}/getStatus`);
 
-  await Promise.all(
-    zones.map(async (zone) => {
-      try {
-        await refreshZone(zone);
-      } catch (error) {
-        streamDeck.logger.error("refresh failed", { zone, error });
-      }
-    }),
-  );
+/** Fetches `getPlayInfo` for one playback source and returns its state. */
+export const refreshSource = <S extends SourceId>(source: S): Promise<TopicState[S]> =>
+  refresh(source, `/v1/${source}/getPlayInfo`);
+
+const logged =
+  (label: string, context: Record<string, unknown>) =>
+  (error: unknown): void => {
+    streamDeck.logger.error(label, { ...context, error });
+  };
+
+/** Fetches the status of every zone and playback source the device has. */
+const refreshAll = async (): Promise<void> => {
+  const [zones, sources] = await Promise.all([getZoneIds(), getSourceIds()]);
+
+  await Promise.all([
+    ...zones.map((zone) => refreshZone(zone).catch(logged("refresh failed", { zone }))),
+    ...sources.map((source) =>
+      refreshSource(source).catch(logged("refresh failed", { source })),
+    ),
+  ]);
+};
+
+const handleZoneEvents = (data: EventData): void => {
+  for (const zone of ZONE_IDS) {
+    const event = data[zone];
+    if (!event) continue;
+
+    const patch: ZoneState = {};
+    if (event.power !== undefined) patch.power = event.power;
+    if (event.volume !== undefined) patch.volume = event.volume;
+    if (event.mute !== undefined) patch.mute = event.mute;
+    if (event.input !== undefined) patch.input = event.input;
+    if (Object.keys(patch).length > 0) updateState(zone, patch);
+
+    // Input names and other settings are not in the event itself, so pull them.
+    if (event.status_updated || event.input !== undefined) {
+      refreshZone(zone).catch(logged("refresh after event failed", { zone }));
+    }
+  }
+};
+
+const handleSourceEvents = (data: EventData): void => {
+  if (data.cd?.device_status !== undefined) {
+    updateState("cd", { device_status: data.cd.device_status });
+  }
+
+  // Playback details are not in the events, so pull them when they change.
+  // play_time updates (every second during playback) are ignored.
+  const updated: SourceId[] = [];
+  if (data.netusb?.play_info_updated) updated.push("netusb");
+  if (data.tuner?.play_info_updated) updated.push("tuner");
+  if (data.cd?.play_info_updated) updated.push("cd");
+
+  for (const source of updated) {
+    refreshSource(source).catch(logged("refresh after event failed", { source }));
+  }
 };
 
 const handleEventMessage = (message: Buffer): void => {
@@ -53,24 +104,8 @@ const handleEventMessage = (message: Buffer): void => {
     return;
   }
 
-  for (const zone of ZONE_IDS) {
-    const event = data[zone];
-    if (!event) continue;
-
-    const patch: ZoneState = {};
-    if (event.power !== undefined) patch.power = event.power;
-    if (event.volume !== undefined) patch.volume = event.volume;
-    if (event.mute !== undefined) patch.mute = event.mute;
-    if (event.input !== undefined) patch.input = event.input;
-    if (Object.keys(patch).length > 0) updateZoneState(zone, patch);
-
-    // Input names and other settings are not in the event itself, so pull them.
-    if (event.status_updated || event.input !== undefined) {
-      refreshZone(zone).catch((error) =>
-        streamDeck.logger.error("refresh after event failed", { zone, error }),
-      );
-    }
-  }
+  handleZoneEvents(data);
+  handleSourceEvents(data);
 };
 
 const startEventListener = (): void => {
@@ -95,9 +130,9 @@ const startEventListener = (): void => {
 export const startSync = (): void => {
   startEventListener();
 
-  refreshAll().catch((error) => streamDeck.logger.error("Initial sync failed", error));
+  refreshAll().catch(logged("Initial sync failed", {}));
 
   keepAlive ??= setInterval(() => {
-    refreshAll().catch((error) => streamDeck.logger.error("Keep-alive failed", error));
+    refreshAll().catch(logged("Keep-alive failed", {}));
   }, KEEP_ALIVE_MS);
 };

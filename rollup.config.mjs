@@ -67,6 +67,9 @@ const config = [
             "scene",
             "sound-adjust",
             "sound-mode",
+            "playback",
+            "tuner",
+            "preset",
           ]) {
             const src = `src/ui/${name}.html`;
             const dest = `${sdPlugin}/ui/${name}.html`;
