@@ -1,6 +1,6 @@
-import streamDeck from "@elgato/streamdeck";
+import streamDeck, { DidReceiveGlobalSettingsEvent } from "@elgato/streamdeck";
 
-import { GlobalSettings } from "./types/settings";
+import type { GlobalSettings } from "./types/settings";
 import { SetPowerAction } from "./actions/power";
 import { SetMuteAction, SetVolumeAction } from "./actions/volume";
 import { SetInputAction } from "./actions/input";
@@ -17,13 +17,17 @@ import { startSync } from "./yxc/events";
 
 streamDeck.logger.setLevel("info");
 
-// Fires when the device address is changed in the Property Inspector.
-streamDeck.settings.onDidReceiveGlobalSettings((ev) => {
-  const { ipAddress, port } = ev.settings as GlobalSettings;
+/**
+ * Called when the device address is changed in the Property Inspector.
+ * Loads the state of the new device; the listener and timer keep running.
+ */
+const handleGlobalSettings = (ev: DidReceiveGlobalSettingsEvent<GlobalSettings>): void => {
+  const { ipAddress, port } = ev.settings;
   streamDeck.logger.info(`Received global settings: ${ipAddress}:${port}`);
-  // Load the state of the new device; the listener and timer keep running.
   startSync();
-});
+};
+
+streamDeck.settings.onDidReceiveGlobalSettings(handleGlobalSettings);
 
 for (const action of [
   new SetPowerAction(),

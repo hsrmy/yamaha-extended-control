@@ -41,11 +41,14 @@ export const unbindDisplay = (id: string): void => {
   bindings.delete(id);
 };
 
-onStateChange((changed) => {
+/** Redraws the keys that show the state of `changed`. */
+const redraw = (changed: Topic): void => {
   for (const binding of bindings.values()) {
     if (binding.topic === changed) binding.draw();
   }
-});
+};
+
+onStateChange(redraw);
 
 /** Formats an on/off state, or "-" when it is not known yet. */
 export const onOff = (value: boolean | undefined): string =>

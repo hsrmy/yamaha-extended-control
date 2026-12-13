@@ -108,17 +108,26 @@ const handleEventMessage = (message: Buffer): void => {
   handleSourceEvents(data);
 };
 
+const handleSocketError = (error: Error): void => {
+  streamDeck.logger.error("Event listener error", error);
+};
+
+const handleListening = (): void => {
+  streamDeck.logger.info(`Listening for YXC events on UDP ${EVENT_PORT}`);
+};
+
 const startEventListener = (): void => {
   if (socket) return;
 
   socket = createSocket("udp4");
   socket.on("message", handleEventMessage);
-  socket.on("error", (error) => {
-    streamDeck.logger.error("Event listener error", error);
-  });
-  socket.bind(EVENT_PORT, () => {
-    streamDeck.logger.info(`Listening for YXC events on UDP ${EVENT_PORT}`);
-  });
+  socket.on("error", handleSocketError);
+  socket.bind(EVENT_PORT, handleListening);
+};
+
+/** Re-subscribes to events and refreshes the state before the device's 10-minute timeout. */
+const keepSubscriptionAlive = (): void => {
+  refreshAll().catch(logged("Keep-alive failed", {}));
 };
 
 /**
@@ -132,7 +141,5 @@ export const startSync = (): void => {
 
   refreshAll().catch(logged("Initial sync failed", {}));
 
-  keepAlive ??= setInterval(() => {
-    refreshAll().catch(logged("Keep-alive failed", {}));
-  }, KEEP_ALIVE_MS);
+  keepAlive ??= setInterval(keepSubscriptionAlive, KEEP_ALIVE_MS);
 };

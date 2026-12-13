@@ -27,7 +27,8 @@ const config = [
     plugins: [
       {
         name: "watch-externals",
-        buildStart: function () {
+        // Not an arrow function: Rollup passes the plugin context as `this`.
+        buildStart() {
           this.addWatchFile(`${sdPlugin}/manifest.json`);
         },
       },
@@ -43,6 +44,7 @@ const config = [
       !isWatching && terser(),
       {
         name: "emit-module-package-file",
+        // Not an arrow function: Rollup passes the plugin context as `this`.
         generateBundle() {
           this.emitFile({
             fileName: "package.json",
@@ -53,7 +55,7 @@ const config = [
       },
       {
         name: "copy-html",
-        writeBundle() {
+        writeBundle: () => {
           if (!fs.existsSync(`${sdPlugin}/ui`))
             fs.mkdirSync(`${sdPlugin}/ui`, { recursive: true });
           for (const name of [
