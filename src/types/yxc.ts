@@ -420,6 +420,10 @@ export interface GetZoneStatusResponse extends BaseResponse {
   party_enable?: boolean;
 }
 
+export interface GetSoundProgramListResponse extends BaseResponse {
+  sound_program_list?: string[];
+}
+
 export interface GetSignalInfoResponse extends BaseResponse {
   audio?: {
     error: number;

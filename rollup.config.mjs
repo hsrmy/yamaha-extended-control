@@ -56,7 +56,18 @@ const config = [
         writeBundle() {
           if (!fs.existsSync(`${sdPlugin}/ui`))
             fs.mkdirSync(`${sdPlugin}/ui`, { recursive: true });
-          for (const name of ["power", "volume", "mute", "input"]) {
+          for (const name of [
+            "power",
+            "volume",
+            "mute",
+            "input",
+            "zone-feature",
+            "sleep",
+            "sound-program",
+            "scene",
+            "sound-adjust",
+            "sound-mode",
+          ]) {
             const src = `src/ui/${name}.html`;
             const dest = `${sdPlugin}/ui/${name}.html`;
             if (fs.existsSync(src)) {

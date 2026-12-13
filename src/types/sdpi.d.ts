@@ -27,42 +27,8 @@ declare global {
 }
 
 // Types for plugin-specific data structures
-export type ZonePayload = {
-  event: string;
-  items: ZoneResult;
-};
-
-export type ZoneResult = Item[];
-
-export type PowerActionPayload = {
-  event: string;
-  items: PowerActionResult;
-};
-
-export type PowerActionResult = Item[];
-
-export type VolumeActionPayload = {
-  event: string;
-  items: VolumeActionResult;
-};
-
-export type VolumeActionResult = Item[];
-
-export type MuteActionPayload = {
-  event: string;
-  items: MuteActionResult;
-};
-
-export type MuteActionResult = Item[];
-
-export type InputPayload = {
-  event: string;
-  items: InputResult;
-};
-
-export type InputResult = Item[];
-
-type Item = {
+/** A selectable option shown in a Property Inspector dropdown. */
+export type Item = {
   disabled?: boolean;
   label: string;
   value: string;

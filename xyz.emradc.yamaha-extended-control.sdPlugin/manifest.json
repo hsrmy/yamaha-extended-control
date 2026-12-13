@@ -66,6 +66,102 @@
           "TitleAlignment": "bottom"
         }
       ]
+    },
+    {
+      "Name": "Zone Feature",
+      "UUID": "xyz.emradc.yamaha-extended-control.zone-feature",
+      "PropertyInspectorPath": "ui/zone-feature.html",
+      "Icon": "imgs/actions/zone-feature",
+      "Tooltip": "Turns a sound feature (Direct, Enhancer, etc.) on, off, or toggles it.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/zone-feature",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Sleep",
+      "UUID": "xyz.emradc.yamaha-extended-control.sleep",
+      "PropertyInspectorPath": "ui/sleep.html",
+      "Icon": "imgs/actions/sleep",
+      "Tooltip": "Sets the sleep timer of the Yamaha device.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/sleep",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Sound Program",
+      "UUID": "xyz.emradc.yamaha-extended-control.sound-program",
+      "PropertyInspectorPath": "ui/sound-program.html",
+      "Icon": "imgs/actions/sound-program",
+      "Tooltip": "Selects a sound program.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/sound-program",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Scene",
+      "UUID": "xyz.emradc.yamaha-extended-control.scene",
+      "PropertyInspectorPath": "ui/scene.html",
+      "Icon": "imgs/actions/scene",
+      "Tooltip": "Recalls a scene.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/scene",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Sound Adjust",
+      "UUID": "xyz.emradc.yamaha-extended-control.sound-adjust",
+      "PropertyInspectorPath": "ui/sound-adjust.html",
+      "Icon": "imgs/actions/sound-adjust",
+      "Tooltip": "Raises or lowers a zone sound value (balance, dialogue, subwoofer, bass, treble, equalizer) by one step.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/sound-adjust",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Sound Mode",
+      "UUID": "xyz.emradc.yamaha-extended-control.sound-mode",
+      "PropertyInspectorPath": "ui/sound-mode.html",
+      "Icon": "imgs/actions/sound-mode",
+      "Tooltip": "Selects the tone control or equalizer mode.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/sound-mode",
+          "TitleAlignment": "bottom"
+        }
+      ]
     }
   ],
   "Category": "Yamaha Extended Control Plugin",

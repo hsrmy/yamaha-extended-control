@@ -1,0 +1,81 @@
+import streamDeck from "@elgato/streamdeck";
+
+import type {
+  GetFeaturesResponse,
+  GetSoundProgramListResponse,
+  ZoneFeatures,
+  ZoneId,
+} from "../types/yxc";
+
+/** UDP port on which this plugin receives YXC event notifications. */
+export const EVENT_PORT = 41100;
+
+// Every request carries these headers. The device only sends event
+// notifications to applications that identify themselves this way, and it
+// forgets the subscription after 10 minutes without a request.
+const APP_HEADERS = {
+  "X-AppName": "MusicCast/1.0(StreamDeck)",
+  "X-AppPort": String(EVENT_PORT),
+};
+
+const getEndpoint = async (): Promise<string> => {
+  const { ipAddress, port } = await streamDeck.settings.getGlobalSettings();
+  const host = Number(port) === 80 ? ipAddress : `${ipAddress}:${port}`;
+  return `http://${host}/YamahaExtendedControl`;
+};
+
+/**
+ * GETs a YXC path such as `/v1/main/getStatus` and returns the parsed body.
+ * The caller checks `response_code`.
+ */
+export const yxcGet = async <T>(path: string): Promise<T> => {
+  const endpoint = await getEndpoint();
+  const res = await fetch(`${endpoint}${path}`, { headers: APP_HEADERS });
+  return (await res.json()) as T;
+};
+
+const getFeatures = async (): Promise<GetFeaturesResponse> => {
+  try {
+    const data = await yxcGet<GetFeaturesResponse>("/v1/system/getFeatures");
+
+    if (data.response_code !== 0) {
+      throw new Error(`getFeatures failed with response_code ${data.response_code}`);
+    }
+
+    return data;
+  } catch (error) {
+    streamDeck.logger.error("Error fetching YXC features:", error);
+    throw error;
+  }
+};
+
+/** Zones the device has: "main" followed by "zone2" … up to `zone_num`. */
+export const getZoneIds = async (): Promise<ZoneId[]> => {
+  const zoneNum = (await getFeatures()).system?.zone_num ?? 0;
+  const zones: ZoneId[] = ["main"];
+
+  for (let i = 2; i <= zoneNum; i++) {
+    zones.push(`zone${i}` as ZoneId);
+  }
+
+  return zones;
+};
+
+export const getInputIds = async (): Promise<string[]> =>
+  (await getFeatures()).system?.input_list.map((input) => input.id) ?? [];
+
+/** The feature description of one zone, or undefined if the device has no such zone. */
+export const getZoneFeatures = async (zone: ZoneId): Promise<ZoneFeatures | undefined> =>
+  (await getFeatures()).zone?.find((z) => z.id === zone);
+
+/** Scene numbers available in a zone, or an empty list if unknown. */
+export const getSceneNumbers = async (zone: ZoneId): Promise<number[]> => {
+  const sceneNum = (await getZoneFeatures(zone))?.scene_num ?? 0;
+  return Array.from({ length: sceneNum }, (_, i) => i + 1);
+};
+
+/** Sound programs the device supports in `zone`. Empty if the request fails. */
+export const getSoundProgramIds = async (zone: ZoneId): Promise<string[]> => {
+  const res = await yxcGet<GetSoundProgramListResponse>(`/v1/${zone}/getSoundProgramList`);
+  return res.response_code === 0 ? (res.sound_program_list ?? []) : [];
+};

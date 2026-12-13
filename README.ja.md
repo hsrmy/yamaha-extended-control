@@ -14,8 +14,16 @@ Yamaha AVアンプを [Yamaha Extended Control (YXC) API](https://developer.yama
 | **Volume** | 音量の上げ下げ |
 | **Mute** | ミュートのオン・オフ |
 | **Input** | 入力ソースの切り替え |
+| **Zone Feature** | Direct、Pure Direct、Enhancer、3D Surround、Clear Voice、Bass Extension をオン・オフ・トグル |
+| **Sleep** | スリープタイマーの設定（オフ、30、60、90、120 分） |
+| **Sound Program** | サウンドプログラムの選択 |
+| **Scene** | シーンの呼び出し |
+| **Sound Adjust** | バランス、ダイアログレベル・リフト、サブウーファー音量、低音・高音、イコライザー（Low / Mid / High）を1段階ずつ上げ下げ |
+| **Sound Mode** | トーンコントロール、イコライザーのモードを選択。低音・高音・イコライザーの値は、モードが `manual` のときのみ有効 |
 
 マルチゾーン対応（main、zone2、zone3 など）。
+
+Power、Volume、Mute、Input のボタンには、アンプの現在の状態が表示されます。プラグインは YXC のイベント通知を UDP ポート **41100** で受信するため、アンプからこのポートへパケットを届けられる必要があります。
 
 ## 動作要件
 
@@ -77,14 +85,25 @@ Rollup が `src/` 以下の TypeScript をコンパイルし、`xyz.emradc.yamah
 ```
 src/
 ├── plugin.ts              # エントリポイント、全アクションを登録
-├── actions/yxc/
-│   ├── client.ts          # YXC HTTPクライアント（エンドポイント、ゾーン、入力取得）
+├── actions/               # Stream Deck のアクション
+│   ├── base.ts            # ZoneAction：ボタンの状態表示とプロパティインスペクターの選択肢
 │   ├── power.ts           # 電源アクション
 │   ├── volume.ts          # 音量・ミュートアクション
-│   └── input.ts           # 入力切替アクション
+│   ├── input.ts           # 入力切替アクション
+│   ├── zone-feature.ts    # Direct / Enhancer など、オン・オフ・トグル
+│   ├── sleep.ts           # スリープタイマーアクション
+│   ├── sound-program.ts   # サウンドプログラムアクション
+│   ├── scene.ts           # シーンアクション
+│   ├── sound-adjust.ts    # バランス・ダイアログ・サブウーファー・トーン・イコライザーの1段階調整
+│   └── sound-mode.ts      # トーンコントロール・イコライザーのモード切替
+├── yxc/                   # アンプとの通信
+│   ├── client.ts          # HTTPクライアント、機能情報（ゾーン、入力、シーン、サウンドプログラム）
+│   ├── command.ts         # 操作コマンドを送信し、OK / Alert を表示
+│   ├── events.ts          # YXC イベント通知を受信（UDP 41100）し、購読を維持
+│   └── state.ts           # ゾーンの最新状態を保持
 ├── libs/
-│   ├── yxc.ts             # 共通ヘルパー（getZones、getInputs）
-│   └── common.ts          # ユーティリティ関数
+│   ├── display.ts         # ボタンにゾーンの状態を表示
+│   └── common.ts          # ユーティリティ関数（選択肢の生成、イベント名の取得）
 ├── types/                 # TypeScript 型定義
 └── ui/                    # プロパティインスペクター HTML/TS
 ```
