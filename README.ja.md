@@ -1,6 +1,6 @@
 # Yamaha Extended Control プラグイン（Stream Deck用）
 
-Yamaha AVアンプを [Yamaha Extended Control (YXC) API](https://developer.yamaha.com/api/) 経由で操作する [Stream Deck](https://www.elgato.com/stream-deck) プラグインです。
+Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [Stream Deck](https://www.elgato.com/stream-deck) プラグインです。
 
 > English version: [README.md](README.md)
 

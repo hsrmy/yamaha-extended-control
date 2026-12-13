@@ -1,6 +1,6 @@
 # Yamaha Extended Control Plugin for Stream Deck
 
-A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha AV receivers via the [Yamaha Extended Control (YXC) API](https://developer.yamaha.com/api/).
+A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha AV receivers via the Yamaha Extended Control (YXC) API.
 
 > 日本語版は [README.ja.md](README.ja.md) を参照してください。
 
