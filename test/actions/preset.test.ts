@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { RecallPresetAction } from "../../src/actions/preset";
-import { askItems, features, mockDevice, press } from "../helpers";
+import { presetName, RecallPresetAction } from "../../src/actions/preset";
+import { updateState } from "../../src/yxc/state";
+import { askItems, fakeKey, features, lastTitle, mockDevice, press } from "../helpers";
 
 describe("RecallPresetAction", () => {
   it.each([
@@ -64,5 +65,91 @@ describe("RecallPresetAction", () => {
 
     expect(items).toHaveLength(40);
     expect(items?.[0]).toEqual({ label: "Preset 1", value: "1" });
+  });
+
+  it("labels the preset list with the stored names, loaded when the list is opened", async () => {
+    const device = mockDevice({
+      "/v1/system/getFeatures": features({ netusb: { preset: { num: 3 } } }),
+      "/v1/netusb/getPresetInfo": {
+        response_code: 0,
+        preset_info: [
+          { input: "net_radio", text: "Jazz FM" },
+          { input: "unknown", text: "" },
+          { input: "server", text: "" },
+        ],
+      },
+    });
+
+    const items = await askItems(new RecallPresetAction(), "getPresetNumbers", {
+      source: "netusb",
+    });
+
+    expect(device.paths()).toContain("/v1/netusb/getPresetInfo");
+    expect(items).toEqual([
+      { label: "1: Jazz FM", value: "1" },
+      { label: "2: (empty)", value: "2" },
+      { label: "3: server", value: "3" },
+    ]);
+  });
+});
+
+describe("presetName", () => {
+  const presets = {
+    netusb: [{ input: "net_radio", text: "Jazz FM" }],
+    tuner: {
+      fm: [
+        { band: "fm" as const, number: 82500, text: "NHK-FM" },
+        { band: "fm" as const, number: 87500, text: "" },
+        { band: "unknown" as const, number: 0 },
+      ],
+      am: [{ band: "am" as const, number: 594, text: "" }],
+      common: [{ band: "dab" as const, number: 1, text: "" }],
+    },
+  };
+
+  it.each([
+    ["Net/USB text", { source: "netusb" }, 1, "Jazz FM"],
+    ["Net/USB not loaded", { source: "netusb" }, 2, undefined],
+    ["tuner text", { source: "tuner", band: "fm" }, 1, "NHK-FM"],
+    ["FM frequency", { source: "tuner", band: "fm" }, 2, "FM 87.50"],
+    ["empty tuner preset", { source: "tuner", band: "fm" }, 3, null],
+    ["AM frequency", { source: "tuner", band: "am" }, 1, "AM 594"],
+    ["DAB without text", { source: "tuner", band: "common" }, 1, "DAB"],
+    ["tuner key without a band", { source: "tuner" }, 1, undefined],
+  ] as const)("%s", (_name, settings, num, expected) => {
+    expect(presetName(presets, settings, num)).toBe(expected);
+  });
+});
+
+describe("preset key titles", () => {
+  it("shows the preset's name, and follows changes to the presets", () => {
+    updateState("presets", { tuner: { fm: [{ band: "fm", number: 82500, text: "NHK-FM" }] } });
+    const action = new RecallPresetAction();
+    const key = fakeKey({ source: "tuner", band: "fm", num: "1" });
+
+    action.onWillAppear(key as never);
+    expect(lastTitle(key)).toBe("P1\nNHK-FM");
+
+    updateState("presets", { tuner: { fm: [{ band: "fm", number: 87500, text: "" }] } });
+    expect(lastTitle(key)).toBe("P1\nFM 87.50");
+  });
+
+  it.each([
+    ["an unknown preset", { source: "netusb", num: "9" }, "Preset\n9"],
+    ["store", { source: "netusb", operation: "store", num: "2" }, "Store\nP2"],
+  ])("shows the number for %s", (_name, settings, expected) => {
+    const key = fakeKey(settings);
+
+    new RecallPresetAction().onWillAppear(key as never);
+
+    expect(lastTitle(key)).toBe(expected);
+  });
+
+  it("shows nothing until a number is chosen", () => {
+    const key = fakeKey({ source: "netusb" });
+
+    new RecallPresetAction().onWillAppear(key as never);
+
+    expect(key.action.setTitle).not.toHaveBeenCalled();
   });
 });

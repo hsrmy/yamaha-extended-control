@@ -4,7 +4,9 @@ import type {
   GetNetusbPlayInfoResponse,
   GetTunerPlayInfoResponse,
   GetZoneStatusResponse,
+  NetusbPresetItem,
   SourceId,
+  TunerPresetItem,
   ZoneId,
 } from "../types/yxc";
 
@@ -18,16 +20,26 @@ export type CdState = Status<GetCdPlayInfoResponse>;
 /** Device-wide settings from system/getFuncStatus (speakers, HDMI out, dimmer, …). */
 export type SystemState = Status<GetFuncStatusResponse>;
 
-/** The state kept for each zone, each playback source and the system. */
+/**
+ * Preset lists from getPresetInfo. The tuner keeps one list per `band` value
+ * it is queried with ("common", or "am" / "fm" / "dab").
+ */
+export type PresetState = {
+  netusb?: NetusbPresetItem[];
+  tuner?: Partial<Record<string, TunerPresetItem[]>>;
+};
+
+/** The state kept for each zone, each playback source, the system and the presets. */
 export type TopicState = { [Z in ZoneId]: ZoneState } & {
   netusb: NetusbState;
   tuner: TunerState;
   cd: CdState;
   system: SystemState;
+  presets: PresetState;
 };
 
-/** A zone, a playback source or the system, whose state is tracked. */
-export type Topic = ZoneId | SourceId | "system";
+/** A zone, a playback source, the system or the presets, whose state is tracked. */
+export type Topic = ZoneId | SourceId | "system" | "presets";
 
 type Listener = (topic: Topic) => void;
 

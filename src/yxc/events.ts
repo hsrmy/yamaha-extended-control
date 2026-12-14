@@ -1,9 +1,25 @@
 import { createSocket, Socket } from "node:dgram";
 import streamDeck from "@elgato/streamdeck";
 
-import type { BaseResponse, EventData, SourceId, ZoneId } from "../types/yxc";
-import { EVENT_PORT, getSourceIds, getZoneIds, yxcGet } from "./client";
-import { getState, SystemState, Topic, TopicState, updateState, ZoneState } from "./state";
+import type {
+  BaseResponse,
+  EventData,
+  GetNetusbPresetInfoResponse,
+  GetTunerPresetInfoResponse,
+  SourceId,
+  TunerPresetItem,
+  ZoneId,
+} from "../types/yxc";
+import { EVENT_PORT, getSourceIds, getTunerPresetBands, getZoneIds, yxcGet } from "./client";
+import {
+  getState,
+  PresetState,
+  SystemState,
+  Topic,
+  TopicState,
+  updateState,
+  ZoneState,
+} from "./state";
 
 /** Re-sends a request this often so the device keeps sending events (it times out after 10 minutes). */
 const KEEP_ALIVE_MS = 5 * 60 * 1000;
@@ -48,6 +64,46 @@ export const refreshSource = <S extends SourceId>(source: S): Promise<TopicState
 export const refreshSystem = (): Promise<SystemState> =>
   refresh("system", "/v1/system/getFuncStatus");
 
+/** Sources that have presets. */
+export type PresetSource = "tuner" | "netusb";
+
+const PRESET_SOURCES: readonly SourceId[] = ["tuner", "netusb"];
+
+const isPresetSource = (source: SourceId): source is PresetSource =>
+  PRESET_SOURCES.includes(source);
+
+const fetchTunerPresets = async (band: string): Promise<TunerPresetItem[] | undefined> => {
+  const path = `/v1/tuner/getPresetInfo?band=${band}`;
+  const res = await yxcGet<GetTunerPresetInfoResponse>(path);
+  if (res.response_code === 0) return res.preset_info ?? [];
+  streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
+  return undefined;
+};
+
+/** Fetches the preset names of a source (every preset band of the tuner) and returns them. */
+export const refreshPresets = async (source: PresetSource): Promise<PresetState> => {
+  if (source === "netusb") {
+    const path = "/v1/netusb/getPresetInfo";
+    const res = await yxcGet<GetNetusbPresetInfoResponse>(path);
+    if (res.response_code === 0) {
+      updateState("presets", { netusb: res.preset_info ?? [] });
+    } else {
+      streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
+    }
+    return getState("presets");
+  }
+
+  const bands = await getTunerPresetBands();
+  const lists = await Promise.all(bands.map(fetchTunerPresets));
+  const fetched = Object.fromEntries(
+    bands.flatMap((band, i) => (lists[i] ? [[band, lists[i]]] : [])),
+  );
+  if (Object.keys(fetched).length > 0) {
+    updateState("presets", { tuner: { ...getState("presets").tuner, ...fetched } });
+  }
+  return getState("presets");
+};
+
 const logged =
   (label: string, context: Record<string, unknown>) =>
   (error: unknown): void => {
@@ -64,6 +120,9 @@ const refreshAll = async (): Promise<void> => {
     ...sources.map((source) =>
       refreshSource(source).catch(logged("refresh failed", { source })),
     ),
+    ...sources
+      .filter(isPresetSource)
+      .map((source) => refreshPresets(source).catch(logged("refresh failed", { presets: source }))),
   ]);
 };
 
@@ -107,6 +166,14 @@ const handleSourceEvents = (data: EventData): void => {
 
   for (const source of updated) {
     refreshSource(source).catch(logged("refresh after event failed", { source }));
+  }
+
+  const presetsUpdated: PresetSource[] = [];
+  if (data.netusb?.preset_info_updated) presetsUpdated.push("netusb");
+  if (data.tuner?.preset_info_updated) presetsUpdated.push("tuner");
+
+  for (const source of presetsUpdated) {
+    refreshPresets(source).catch(logged("refresh after event failed", { presets: source }));
   }
 };
 

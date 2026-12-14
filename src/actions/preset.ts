@@ -1,12 +1,14 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
-import { toItems } from "../libs/common";
+import { frequencyLabel, toItems } from "../libs/common";
+import { Binder, show } from "../libs/display";
 import { getPresetNumbers, getTunerPresetBands } from "../yxc/client";
 import { Command, sendYxcCommand } from "../yxc/command";
+import { PresetSource, refreshPresets } from "../yxc/events";
+import type { PresetState } from "../yxc/state";
 import { ZoneAction, zoneOf } from "./base";
 
-type PresetSource = "tuner" | "netusb";
 type Operation = "recall" | "store";
 
 type PresetParams = {
@@ -29,6 +31,38 @@ const OPERATION_LABELS: Record<Operation, string> = {
 const sourceOf = (settings?: Partial<PresetParams>): PresetSource =>
   settings?.source ?? "tuner";
 
+/**
+ * The name of preset `num`: the station or item text, or for a tuner preset
+ * without text its frequency. `null` when the preset is empty, `undefined`
+ * when its list has not been loaded (or a tuner key has no band yet).
+ */
+export const presetName = (
+  presets: PresetState,
+  settings: Partial<PresetParams>,
+  num: number,
+): string | null | undefined => {
+  if (sourceOf(settings) === "netusb") {
+    const item = presets.netusb?.[num - 1];
+    if (!item) return undefined;
+    return item.input === "unknown" ? null : item.text || item.input;
+  }
+
+  const item = settings.band ? presets.tuner?.[settings.band]?.[num - 1] : undefined;
+  if (!item) return undefined;
+  if (item.band === "unknown") return null;
+  if (item.text) return item.text;
+  return item.band === "dab" ? "DAB" : frequencyLabel(item.band, item.number);
+};
+
+/** The key title: the preset's name when known, otherwise its number. */
+const presetTitle = (presets: PresetState, settings: Partial<PresetParams>): string => {
+  const num = Number(settings.num);
+  if (settings.operation === "store") return `Store\nP${num}`;
+
+  const name = presetName(presets, settings, num);
+  return name ? `P${num}\n${name}` : `Preset\n${num}`;
+};
+
 /** The command for the key, or undefined if a required setting is missing. */
 const commandFor = (zone: ZoneId, settings: Partial<PresetParams>): Command | undefined => {
   const { num, band, operation = "recall" } = settings;
@@ -49,6 +83,11 @@ const commandFor = (zone: ZoneId, settings: Partial<PresetParams>): Command | un
  */
 @action({ UUID: "xyz.emradc.yamaha-extended-control.preset" })
 export class RecallPresetAction extends ZoneAction<PresetParams> {
+  protected override display(settings: Partial<PresetParams>): Binder | undefined {
+    if (!settings.num) return undefined;
+    return show("presets", (presets) => presetTitle(presets, settings));
+  }
+
   protected override datasources() {
     return {
       getPresetSources: () => toItems(SOURCES, (source) => SOURCE_LABELS[source]),
@@ -60,8 +99,16 @@ export class RecallPresetAction extends ZoneAction<PresetParams> {
               band === "common" ? "Common" : band.toUpperCase(),
             )
           : [],
-      getPresetNumbers: async (settings: Partial<PresetParams>) =>
-        toItems(await getPresetNumbers(sourceOf(settings)), (num) => `Preset ${num}`),
+      getPresetNumbers: async (settings: Partial<PresetParams>) => {
+        const source = sourceOf(settings);
+        // Load the names now, so the list shows what is stored at the moment.
+        const presets = await refreshPresets(source).catch(() => ({}));
+        return toItems(await getPresetNumbers(source), (num) => {
+          const name = presetName(presets, settings, num);
+          if (name === undefined) return `Preset ${num}`;
+          return `${num}: ${name ?? "(empty)"}`;
+        });
+      },
     };
   }
 

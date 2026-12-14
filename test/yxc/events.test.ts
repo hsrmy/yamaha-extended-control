@@ -38,6 +38,10 @@ const DEVICE = {
   "/v1/zone2/getStatus": { response_code: 0, power: "standby" },
   "/v1/netusb/getPlayInfo": { response_code: 0, playback: "play", repeat: "off" },
   "/v1/system/getFuncStatus": { response_code: 0, speaker_a: true, dimmer: 2 },
+  "/v1/netusb/getPresetInfo": {
+    response_code: 0,
+    preset_info: [{ input: "net_radio", text: "Jazz FM" }],
+  },
 };
 
 // startSync keeps a socket and a timer for the whole run, so it is tested
@@ -57,9 +61,11 @@ describe("startSync", () => {
         "/v1/main/getStatus",
         "/v1/zone2/getStatus",
         "/v1/netusb/getPlayInfo",
+        "/v1/netusb/getPresetInfo",
       ]),
     );
     expect(device.paths()).not.toContain("/v1/tuner/getPlayInfo");
+    expect(state.getState("presets").netusb).toEqual([{ input: "net_radio", text: "Jazz FM" }]);
     expect(state.getState("main")).toMatchObject({ power: "on", volume: 40 });
     expect(state.getState("netusb")).toMatchObject({ playback: "play" });
     expect(state.getState("system")).toMatchObject({ speaker_a: true, dimmer: 2 });
@@ -133,6 +139,60 @@ describe("event messages", () => {
 
     expect(device.paths()).toEqual(["/v1/tuner/getPlayInfo"]);
     expect(state.getState("tuner")).toMatchObject({ band: "fm" });
+  });
+
+  it("fetches the preset names of sources whose presets changed, every tuner band", async () => {
+    const device = mockDevice({
+      "/v1/system/getFeatures": features(),
+      "/v1/tuner/getPresetInfo?band=am": {
+        response_code: 0,
+        preset_info: [{ band: "am", number: 594, text: "" }],
+      },
+      "/v1/tuner/getPresetInfo?band=fm": {
+        response_code: 0,
+        preset_info: [{ band: "fm", number: 82500, text: "NHK-FM" }],
+      },
+      "/v1/netusb/getPresetInfo": { response_code: 0, preset_info: [] },
+    });
+
+    receive({ tuner: { preset_info_updated: true }, netusb: { preset_info_updated: true } });
+    await flush();
+
+    expect(device.paths()).toEqual(
+      expect.arrayContaining([
+        "/v1/netusb/getPresetInfo",
+        "/v1/tuner/getPresetInfo?band=am",
+        "/v1/tuner/getPresetInfo?band=fm",
+      ]),
+    );
+    expect(state.getState("presets").tuner).toMatchObject({
+      am: [{ band: "am", number: 594 }],
+      fm: [{ band: "fm", text: "NHK-FM" }],
+    });
+    expect(state.getState("presets").netusb).toEqual([]);
+  });
+
+  it("keeps the other tuner bands' presets when one band fails", async () => {
+    state.updateState("presets", { tuner: { am: [], fm: [] } });
+    mockDevice({
+      "/v1/system/getFeatures": features(),
+      "/v1/tuner/getPresetInfo?band=am": { response_code: 4 },
+      "/v1/tuner/getPresetInfo?band=fm": {
+        response_code: 0,
+        preset_info: [{ band: "fm", number: 87500, text: "" }],
+      },
+    });
+
+    await events.refreshPresets("tuner");
+
+    expect(state.getState("presets").tuner).toEqual({
+      am: [],
+      fm: [{ band: "fm", number: 87500, text: "" }],
+    });
+    expect(streamDeck.logger.error).toHaveBeenCalledWith(
+      "status request failed",
+      expect.objectContaining({ path: "/v1/tuner/getPresetInfo?band=am" }),
+    );
   });
 
   it("stores the CD tray status from the event", () => {

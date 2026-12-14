@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import { toItems } from "../libs/common";
+import { frequencyLabel, toItems } from "../libs/common";
 import { Binder, show } from "../libs/display";
 import { alertOnError, Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshSource } from "../yxc/events";
@@ -49,9 +49,9 @@ const commandOf = (settings?: Partial<TunerParams>): CommandId =>
 const station = (state: TunerState): string => {
   switch (state.band) {
     case "fm":
-      return state.fm ? `FM ${(state.fm.freq / 1000).toFixed(2)}` : "FM";
+      return state.fm ? frequencyLabel("fm", state.fm.freq) : "FM";
     case "am":
-      return state.am ? `AM ${state.am.freq}` : "AM";
+      return state.am ? frequencyLabel("am", state.am.freq) : "AM";
     case "dab":
       return state.dab?.service_label ?? "DAB";
     default:
