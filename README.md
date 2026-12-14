@@ -12,17 +12,22 @@ A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha 
 |--------|-------------|
 | **Power** | Turn the device on, off, or toggle standby |
 | **Volume** | Increase or decrease volume |
+| **Volume Set** | Set the volume to a fixed value in dB or the displayed number (e.g. -30.5 dB) |
 | **Mute** | Enable or disable mute |
 | **Input** | Switch the input source |
-| **Zone Feature** | Turn Direct, Pure Direct, Enhancer, 3D Surround, Clear Voice, or Bass Extension on, off, or toggle it |
+| **Zone Feature** | Turn Direct, Pure Direct, Enhancer, 3D Surround, Clear Voice, Bass Extension, or the screen display on, off, or toggle it |
 | **Sleep** | Set the sleep timer (off, 30, 60, 90, 120 min) |
 | **Sound Program** | Select a sound program |
 | **Scene** | Recall a scene |
 | **Sound Adjust** | Raise or lower balance, dialogue level/lift, subwoofer volume, bass, treble, or equalizer low/mid/high by one step |
-| **Sound Mode** | Select the tone control or equalizer mode. Bass, treble, and equalizer values only take effect when the mode is `manual` |
-| **Playback** | Net/USB or CD: play, pause, play/pause, stop, previous, next, rewind / fast forward (while held), repeat, shuffle, CD tray |
-| **Tuner** | Change band (AM / FM / DAB), tune or seek up / down, next / previous preset |
-| **Preset** | Recall a tuner or Net/USB preset in a zone (this also switches the zone's input) |
+| **Sound Mode** | Select the tone control mode, equalizer mode, audio select (input signal), or surround decoder type. Bass, treble, and equalizer values only take effect when the mode is `manual` |
+| **Playback** | Net/USB or CD: play, pause, play/pause, stop, previous, next, rewind / fast forward (while held), toggle or set repeat and shuffle modes, CD tray |
+| **Tuner** | Change band (AM / FM / DAB), tune or seek up / down, next / previous preset, next / previous DAB service |
+| **Preset** | Recall a tuner or Net/USB preset in a zone (this also switches the zone's input), or store what is playing now in a preset |
+| **Remote** | Press a cursor or menu key of the remote control (up, down, enter, return, top menu, …) |
+| **System Setting** | Turn Speaker A / B, HDMI OUT 1–3, Party Mode, Zone B volume sync, Auto Power Standby, Auto Play, or the IR sensor on, off, or toggle it |
+| **Dimmer** | Set the front display brightness (or Auto) |
+| **Speaker Pattern** | Switch to a stored speaker setting pattern |
 
 All actions support multi-zone devices (main, zone2, zone3, …).
 
@@ -111,12 +116,18 @@ src/
 │   ├── sound-mode.ts      # Tone control / equalizer mode action
 │   ├── playback.ts        # Net/USB and CD playback action
 │   ├── tuner.ts           # Tuner band / tuning / preset switching action
-│   └── preset.ts          # Tuner and Net/USB preset recall action
+│   ├── preset.ts          # Tuner and Net/USB preset recall / store action
+│   ├── volume-set.ts      # Set the volume to a fixed value
+│   ├── remote.ts          # Remote control cursor / menu keys
+│   ├── system-setting.ts  # Device-wide on/off settings (speakers, HDMI out, …)
+│   ├── dimmer.ts          # Front display brightness
+│   ├── speaker-pattern.ts # Speaker setting pattern
+│   └── switch.ts          # Shared on / off / toggle logic
 ├── yxc/                   # Communication with the device
 │   ├── client.ts          # HTTP client, features (zones, inputs, sources, scenes, presets, sound programs)
 │   ├── command.ts         # Sends a control command and shows OK / Alert
 │   ├── events.ts          # Receives YXC event notifications (UDP 41100), keeps subscription alive
-│   └── state.ts           # Last known state of each zone and playback source
+│   └── state.ts           # Last known state of each zone, playback source and the system
 ├── libs/
 │   ├── display.ts         # Shows zone / source state on keys
 │   └── common.ts          # Utility functions (dropdown items, event names)

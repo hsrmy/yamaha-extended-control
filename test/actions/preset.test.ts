@@ -14,7 +14,9 @@ describe("RecallPresetAction", () => {
       "/v1/tuner/recallPreset?zone=main&band=fm&num=3",
     ],
     [{ band: "common", num: "1" }, "/v1/tuner/recallPreset?zone=main&band=common&num=1"],
-  ])("recalls %j", async (settings, expected) => {
+    [{ operation: "store", source: "tuner", num: "5" }, "/v1/tuner/storePreset?num=5"],
+    [{ operation: "store", source: "netusb", num: "7" }, "/v1/netusb/storePreset?num=7"],
+  ])("sends %j", async (settings, expected) => {
     const device = mockDevice();
 
     const key = await press(new RecallPresetAction(), settings);
@@ -33,6 +35,13 @@ describe("RecallPresetAction", () => {
 
     expect(device.requests).toHaveLength(0);
     expect(key.action.showAlert).toHaveBeenCalled();
+  });
+
+  it("offers recall and store", async () => {
+    expect(await askItems(new RecallPresetAction(), "getPresetOperations")).toEqual([
+      { label: "Recall", value: "recall" },
+      { label: "Store current (overwrites)", value: "store" },
+    ]);
   });
 
   it("lists tuner bands, and none for Net/USB", async () => {

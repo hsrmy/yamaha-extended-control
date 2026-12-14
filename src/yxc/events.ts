@@ -3,7 +3,7 @@ import streamDeck from "@elgato/streamdeck";
 
 import type { BaseResponse, EventData, SourceId, ZoneId } from "../types/yxc";
 import { EVENT_PORT, getSourceIds, getZoneIds, yxcGet } from "./client";
-import { getState, TopicState, updateState, ZoneState } from "./state";
+import { getState, SystemState, Topic, TopicState, updateState, ZoneState } from "./state";
 
 /** Re-sends a request this often so the device keeps sending events (it times out after 10 minutes). */
 const KEEP_ALIVE_MS = 5 * 60 * 1000;
@@ -21,7 +21,7 @@ let keepAlive: ReturnType<typeof setInterval> | undefined;
  * topic's state. If the device rejects the request, the previous state is
  * returned.
  */
-const refresh = async <K extends ZoneId | SourceId>(
+const refresh = async <K extends Topic>(
   topic: K,
   path: string,
 ): Promise<TopicState[K]> => {
@@ -44,17 +44,22 @@ export const refreshZone = (zone: ZoneId): Promise<ZoneState> =>
 export const refreshSource = <S extends SourceId>(source: S): Promise<TopicState[S]> =>
   refresh(source, `/v1/${source}/getPlayInfo`);
 
+/** Fetches the device-wide settings (`getFuncStatus`) and returns them. */
+export const refreshSystem = (): Promise<SystemState> =>
+  refresh("system", "/v1/system/getFuncStatus");
+
 const logged =
   (label: string, context: Record<string, unknown>) =>
   (error: unknown): void => {
     streamDeck.logger.error(label, { ...context, error });
   };
 
-/** Fetches the status of every zone and playback source the device has. */
+/** Fetches the status of the system and of every zone and playback source the device has. */
 const refreshAll = async (): Promise<void> => {
   const [zones, sources] = await Promise.all([getZoneIds(), getSourceIds()]);
 
   await Promise.all([
+    refreshSystem().catch(logged("refresh failed", { topic: "system" })),
     ...zones.map((zone) => refreshZone(zone).catch(logged("refresh failed", { zone }))),
     ...sources.map((source) =>
       refreshSource(source).catch(logged("refresh failed", { source })),
@@ -79,6 +84,12 @@ const handleZoneEvents = (data: EventData): void => {
     if (event.status_updated || event.input !== undefined) {
       refreshZone(zone).catch(logged("refresh after event failed", { zone }));
     }
+  }
+};
+
+const handleSystemEvents = (data: EventData): void => {
+  if (data.system?.func_status_updated) {
+    refreshSystem().catch(logged("refresh after event failed", { topic: "system" }));
   }
 };
 
@@ -108,6 +119,7 @@ const handleEventMessage = (message: Buffer): void => {
     return;
   }
 
+  handleSystemEvents(data);
   handleZoneEvents(data);
   handleSourceEvents(data);
 };

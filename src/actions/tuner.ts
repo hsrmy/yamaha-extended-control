@@ -18,6 +18,7 @@ type CommandDef = {
 
 const setBand = (band: string): Command => ({ name: "setBand", params: { band } });
 const switchPreset = (dir: string): Command => ({ name: "switchPreset", params: { dir } });
+const setDabService = (dir: string): Command => ({ name: "setDabService", params: { dir } });
 
 const COMMANDS = {
   band_am: { label: "AM", command: setBand("am") },
@@ -29,6 +30,8 @@ const COMMANDS = {
   seek_down: { label: "Seek -", tuning: "auto_down" },
   preset_next: { label: "Preset +", command: switchPreset("next") },
   preset_previous: { label: "Preset -", command: switchPreset("previous") },
+  dab_service_next: { label: "DAB +", command: setDabService("next") },
+  dab_service_previous: { label: "DAB -", command: setDabService("previous") },
 } satisfies Record<string, CommandDef>;
 
 type CommandId = keyof typeof COMMANDS;

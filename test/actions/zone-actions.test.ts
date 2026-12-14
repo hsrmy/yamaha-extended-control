@@ -26,6 +26,8 @@ describe("key presses send the expected request", () => {
     ["Scene", new RecallSceneAction(), { zone: "zone2", scene: "3" }, "/v1/zone2/recallScene?num=3"],
     ["Tone control mode", new SoundModeAction(), { zone: "main", target: "tone_control", mode: "bypass" }, "/v1/main/setToneControl?mode=bypass"],
     ["Equalizer mode", new SoundModeAction(), { zone: "main", target: "equalizer", mode: "preset_flat" }, "/v1/main/setEqualizer?mode=preset_flat"],
+    ["Audio select", new SoundModeAction(), { zone: "main", target: "audio_select", mode: "hdmi" }, "/v1/main/setAudioSelect?type=hdmi"],
+    ["Decoder type", new SoundModeAction(), { zone: "main", target: "surr_decoder_type", mode: "dolby_surround" }, "/v1/main/setSurroundDecoderType?type=dolby_surround"],
   ])("%s", async (_name, action, settings, expected) => {
     const device = mockDevice();
 
@@ -60,6 +62,8 @@ describe("key titles", () => {
     ["Sleep off", new SetSleepAction(), {}, { sleep: 0 }, "Sleep\nOff"],
     ["Sound program", new SetSoundProgramAction(), {}, { sound_program: "straight" }, "Sound\nstraight"],
     ["Equalizer mode", new SoundModeAction(), { target: "equalizer" }, { equalizer: { mode: "auto" } }, "Equalizer\nauto"],
+    ["Audio select", new SoundModeAction(), { target: "audio_select" }, { audio_select: "hdmi" }, "Audio Select\nhdmi"],
+    ["Decoder type", new SoundModeAction(), { target: "surr_decoder_type" }, { surr_decoder_type: "toggle" }, "Decoder\ntoggle"],
   ] as const)("%s", (_name, action, settings, zoneState, expected) => {
     // A zone of its own per case, so earlier cases do not leak into the title.
     updateState("zone4", { input_text: undefined, ...zoneState });
@@ -149,5 +153,20 @@ describe("Property Inspector lists", () => {
     expect(await askItems(action, "getSoundModes", { zone: "main", target: "equalizer" })).toEqual(
       [{ label: "Manual", value: "manual" }],
     );
+  });
+
+  it("lists audio select types without unavailable, and nothing for a zone without the list", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+    const action = new SoundModeAction();
+
+    expect(
+      await askItems(action, "getSoundModes", { zone: "main", target: "audio_select" }),
+    ).toEqual([
+      { label: "Auto", value: "auto" },
+      { label: "Hdmi", value: "hdmi" },
+    ]);
+    expect(
+      await askItems(action, "getSoundModes", { zone: "zone2", target: "surr_decoder_type" }),
+    ).toEqual([]);
   });
 });

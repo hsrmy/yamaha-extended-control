@@ -1,7 +1,7 @@
 import { action, KeyDownEvent, KeyUpEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import { toItems } from "../libs/common";
+import { toItems, toPascalCase } from "../libs/common";
 import { Binder, show } from "../libs/display";
 import { Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { DeviceAction } from "./base";
@@ -30,6 +30,22 @@ type CommandDef = {
 const BOTH = ["netusb", "cd"] as const;
 const playing = (s: PlayInfo) => s.playback;
 const setPlayback = (playback: string): Command => ({ name: "setPlayback", params: { playback } });
+
+/** A command that sets the repeat mode (API version 1.19 or later). */
+const repeatMode = (mode: string, sources: readonly PlaybackSource[] = BOTH): CommandDef => ({
+  label: `Repeat ${toPascalCase(mode)}`,
+  sources,
+  press: { name: "setRepeat", params: { mode } },
+  status: (s) => s.repeat,
+});
+
+/** A command that sets the shuffle mode (API version 1.19 or later). */
+const shuffleMode = (mode: string, sources: readonly PlaybackSource[] = BOTH): CommandDef => ({
+  label: `Shuffle ${toPascalCase(mode)}`,
+  sources,
+  press: { name: "setShuffle", params: { mode } },
+  status: (s) => s.shuffle,
+});
 
 const COMMANDS = {
   play: { label: "Play", sources: BOTH, press: setPlayback("play"), status: playing },
@@ -80,6 +96,15 @@ const COMMANDS = {
     press: { name: "toggleTray" },
     status: (s) => s.device_status,
   },
+  repeat_off: repeatMode("off"),
+  repeat_one: repeatMode("one"),
+  repeat_all: repeatMode("all"),
+  repeat_folder: repeatMode("folder", ["cd"]),
+  shuffle_off: shuffleMode("off"),
+  shuffle_on: shuffleMode("on"),
+  shuffle_songs: shuffleMode("songs", ["netusb"]),
+  shuffle_albums: shuffleMode("albums", ["netusb"]),
+  shuffle_folder: shuffleMode("folder", ["cd"]),
 } satisfies Record<string, CommandDef>;
 
 type CommandId = keyof typeof COMMANDS;

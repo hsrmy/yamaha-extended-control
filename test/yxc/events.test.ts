@@ -37,6 +37,7 @@ const DEVICE = {
   "/v1/main/getStatus": { response_code: 0, power: "on", volume: 40, input: "hdmi1" },
   "/v1/zone2/getStatus": { response_code: 0, power: "standby" },
   "/v1/netusb/getPlayInfo": { response_code: 0, playback: "play", repeat: "off" },
+  "/v1/system/getFuncStatus": { response_code: 0, speaker_a: true, dimmer: 2 },
 };
 
 // startSync keeps a socket and a timer for the whole run, so it is tested
@@ -61,6 +62,7 @@ describe("startSync", () => {
     expect(device.paths()).not.toContain("/v1/tuner/getPlayInfo");
     expect(state.getState("main")).toMatchObject({ power: "on", volume: 40 });
     expect(state.getState("netusb")).toMatchObject({ playback: "play" });
+    expect(state.getState("system")).toMatchObject({ speaker_a: true, dimmer: 2 });
 
     device.requests.length = 0;
     jest.advanceTimersByTime(5 * 60 * 1000);
@@ -164,6 +166,29 @@ describe("event messages", () => {
       "Invalid event message",
       expect.any(SyntaxError),
     );
+  });
+});
+
+describe("system events", () => {
+  it("fetches getFuncStatus when the system reports func_status_updated", async () => {
+    const device = mockDevice({
+      "/v1/system/getFuncStatus": { response_code: 0, speaker_b: false },
+    });
+
+    receive({ system: { func_status_updated: true } });
+    await flush();
+
+    expect(device.paths()).toEqual(["/v1/system/getFuncStatus"]);
+    expect(state.getState("system")).toMatchObject({ speaker_b: false });
+  });
+
+  it("ignores other system events", async () => {
+    const device = mockDevice();
+
+    receive({ system: { name_text_updated: true } });
+    await flush();
+
+    expect(device.requests).toHaveLength(0);
   });
 });
 

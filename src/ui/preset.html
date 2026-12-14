@@ -42,7 +42,16 @@
         hot-reload
       ></sdpi-select>
     </sdpi-item>
-    <sdpi-item label="Band (Tuner)">
+    <sdpi-item label="Operation">
+      <sdpi-select
+        setting="operation"
+        datasource="getPresetOperations"
+        loading="Fetching operations..."
+        placeholder="Please select"
+        hot-reload
+      ></sdpi-select>
+    </sdpi-item>
+    <sdpi-item label="Band (Tuner recall)">
       <sdpi-select
         setting="band"
         datasource="getPresetBands"

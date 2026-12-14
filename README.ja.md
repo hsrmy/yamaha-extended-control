@@ -12,17 +12,22 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 |-----------|------|
 | **Power** | 電源のオン・オフ・トグル |
 | **Volume** | 音量の上げ下げ |
+| **Volume Set** | 音量を dB または表示値で指定（例: -30.5 dB） |
 | **Mute** | ミュートのオン・オフ |
 | **Input** | 入力ソースの切り替え |
-| **Zone Feature** | Direct、Pure Direct、Enhancer、3D Surround、Clear Voice、Bass Extension をオン・オフ・トグル |
+| **Zone Feature** | Direct、Pure Direct、Enhancer、3D Surround、Clear Voice、Bass Extension、画面表示をオン・オフ・トグル |
 | **Sleep** | スリープタイマーの設定（オフ、30、60、90、120 分） |
 | **Sound Program** | サウンドプログラムの選択 |
 | **Scene** | シーンの呼び出し |
 | **Sound Adjust** | バランス、ダイアログレベル・リフト、サブウーファー音量、低音・高音、イコライザー（Low / Mid / High）を1段階ずつ上げ下げ |
-| **Sound Mode** | トーンコントロール、イコライザーのモードを選択。低音・高音・イコライザーの値は、モードが `manual` のときのみ有効 |
-| **Playback** | Net/USB・CD の再生、一時停止、再生/一時停止、停止、前の曲、次の曲、巻き戻し・早送り（押している間）、リピート、シャッフル、CD トレイ |
-| **Tuner** | バンド切替（AM / FM / DAB）、周波数の上下・シーク、プリセットの前後 |
-| **Preset** | Tuner・Net/USB のプリセットをゾーンで呼び出し（ゾーンの入力も切り替わります） |
+| **Sound Mode** | トーンコントロール・イコライザーのモード、オーディオセレクト（入力信号）、サラウンドデコーダーの種類を選択。低音・高音・イコライザーの値は、モードが `manual` のときのみ有効 |
+| **Playback** | Net/USB・CD の再生、一時停止、再生/一時停止、停止、前の曲、次の曲、巻き戻し・早送り（押している間）、リピート・シャッフル（トグルまたはモード指定）、CD トレイ |
+| **Tuner** | バンド切替（AM / FM / DAB）、周波数の上下・シーク、プリセットの前後、DAB サービスの前後 |
+| **Preset** | Tuner・Net/USB のプリセットをゾーンで呼び出し（ゾーンの入力も切り替わります）、または再生中の内容をプリセットに登録 |
+| **Remote** | リモコンのカーソル・メニューキーを押す（上下、決定、戻る、トップメニューなど） |
+| **System Setting** | Speaker A / B、HDMI OUT 1〜3、パーティーモード、Zone B 音量連動、オートパワースタンバイ、オートプレイ、リモコン受光部をオン・オフ・トグル |
+| **Dimmer** | 本体表示の明るさを設定（Auto を含む） |
+| **Speaker Pattern** | 保存済みのスピーカー設定パターンに切り替え |
 
 マルチゾーン対応（main、zone2、zone3 など）。
 
@@ -111,12 +116,18 @@ src/
 │   ├── sound-mode.ts      # トーンコントロール・イコライザーのモード切替
 │   ├── playback.ts        # Net/USB・CD の再生操作
 │   ├── tuner.ts           # チューナーのバンド・選局・プリセット切替
-│   └── preset.ts          # Tuner・Net/USB のプリセット呼び出し
+│   ├── preset.ts          # Tuner・Net/USB のプリセット呼び出し・登録
+│   ├── volume-set.ts      # 音量の値指定
+│   ├── remote.ts          # リモコンのカーソル・メニューキー
+│   ├── system-setting.ts  # 本体全体のオン・オフ設定（スピーカー、HDMI 出力など）
+│   ├── dimmer.ts          # 本体表示の明るさ
+│   ├── speaker-pattern.ts # スピーカー設定パターン
+│   └── switch.ts          # オン・オフ・トグルの共通処理
 ├── yxc/                   # アンプとの通信
 │   ├── client.ts          # HTTPクライアント、機能情報（ゾーン、入力、ソース、シーン、プリセット、サウンドプログラム）
 │   ├── command.ts         # 操作コマンドを送信し、OK / Alert を表示
 │   ├── events.ts          # YXC イベント通知を受信（UDP 41100）し、購読を維持
-│   └── state.ts           # ゾーンと再生ソースの最新状態を保持
+│   └── state.ts           # ゾーン・再生ソース・本体全体の最新状態を保持
 ├── libs/
 │   ├── display.ts         # ボタンにゾーン・ソースの状態を表示
 │   └── common.ts          # ユーティリティ関数（選択肢の生成、イベント名の取得）

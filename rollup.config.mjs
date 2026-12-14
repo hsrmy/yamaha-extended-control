@@ -72,6 +72,11 @@ const config = [
             "playback",
             "tuner",
             "preset",
+            "volume-set",
+            "remote",
+            "system-setting",
+            "dimmer",
+            "speaker-pattern",
           ]) {
             const src = `src/ui/${name}.html`;
             const dest = `${sdPlugin}/ui/${name}.html`;

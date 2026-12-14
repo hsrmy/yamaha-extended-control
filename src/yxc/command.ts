@@ -32,7 +32,7 @@ const toQuery = ({ name, params = {} }: Command): string => {
  */
 export const sendYxcCommand = async (
   feedback: CommandFeedback,
-  target: ZoneId | SourceId,
+  target: ZoneId | SourceId | "system",
   command: Command,
 ): Promise<void> => {
   const { name, params } = command;

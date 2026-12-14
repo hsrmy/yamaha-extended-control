@@ -11,6 +11,8 @@ describe("TunerAction", () => {
     ["band_dab", "/v1/tuner/setBand?band=dab"],
     ["preset_next", "/v1/tuner/switchPreset?dir=next"],
     ["preset_previous", "/v1/tuner/switchPreset?dir=previous"],
+    ["dab_service_next", "/v1/tuner/setDabService?dir=next"],
+    ["dab_service_previous", "/v1/tuner/setDabService?dir=previous"],
   ])("%s", async (command, expected) => {
     const device = mockDevice();
 
@@ -52,7 +54,7 @@ describe("TunerAction", () => {
   it("lists the commands", async () => {
     const items = await askItems(new TunerAction(), "getTunerCommands");
 
-    expect(items).toHaveLength(9);
+    expect(items).toHaveLength(11);
     expect(items).toContainEqual({ label: "Seek +", value: "seek_up" });
   });
 
