@@ -1,0 +1,2 @@
+# Use LF line endings for every text file, on every platform.
+* text=auto eol=lf
