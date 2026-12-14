@@ -1,5 +1,7 @@
 # Yamaha Extended Control Plugin for Stream Deck
 
+[![CI](https://github.com/hsrmy/yamaha-extended-control/actions/workflows/ci.yml/badge.svg)](https://github.com/hsrmy/yamaha-extended-control/actions/workflows/ci.yml)
+
 A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha AV receivers via the Yamaha Extended Control (YXC) API.
 
 > 日本語版は [README.ja.md](README.ja.md) を参照してください。
@@ -97,6 +99,8 @@ npm run typecheck       # Type-check the sources and the tests
 ```
 
 The tests run without a Stream Deck or an amplifier: `@elgato/streamdeck` is replaced by `test/__mocks__/`, and `fetch` and the UDP socket are replaced by fakes. Jest compiles the tests with SWC and does not check types, so run `npm run typecheck` too.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the type check, the tests, the build, and `streamdeck validate` on every push to `main` and on every pull request. It also fails if the built Property Inspector pages in `xyz.emradc.yamaha-extended-control.sdPlugin/ui/` are not committed after a change in `src/ui/`.
 
 ## Project Structure
 
