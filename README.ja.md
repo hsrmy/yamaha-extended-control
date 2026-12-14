@@ -86,7 +86,7 @@ npm run build
 npm run watch
 ```
 
-Rollup が `src/` 以下の TypeScript をコンパイルし、`xyz.emradc.yamaha-extended-control.sdPlugin/bin/` へ出力します。
+Rollup が `src/` 以下の TypeScript をコンパイルし、`xyz.emradc.yamaha-extended-control.sdPlugin/bin/` へ出力します。あわせて `src/ui/` のプロパティインスペクターを `xyz.emradc.yamaha-extended-control.sdPlugin/ui/` に生成します。その際、`<!-- @include _name.html -->` の行を共通部品（`_` で始まるファイル）の中身に置き換えます。
 
 ### テスト
 
@@ -132,7 +132,7 @@ src/
 │   ├── display.ts         # ボタンにゾーン・ソースの状態を表示
 │   └── common.ts          # ユーティリティ関数（選択肢の生成、イベント名の取得）
 ├── types/                 # TypeScript 型定義
-└── ui/                    # プロパティインスペクター HTML/TS
+└── ui/                    # プロパティインスペクター。_connection.html は共通の IP・ポート欄
 ```
 
 ## ライセンス

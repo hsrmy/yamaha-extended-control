@@ -67,14 +67,6 @@ export class RecallPresetAction extends ZoneAction<PresetParams> {
 
   override async onKeyDown(ev: KeyDownEvent<PresetParams>): Promise<void> {
     const settings = ev.payload.settings ?? {};
-    const source = sourceOf(settings);
-    const command = commandFor(zoneOf(settings), settings);
-
-    if (!command) {
-      ev.action.showAlert();
-      return;
-    }
-
-    await sendYxcCommand(ev.action, source, command);
+    await sendYxcCommand(ev.action, sourceOf(settings), commandFor(zoneOf(settings), settings));
   }
 }

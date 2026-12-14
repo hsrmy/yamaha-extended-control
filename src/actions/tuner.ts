@@ -1,4 +1,4 @@
-import streamDeck, { action, KeyDownEvent } from "@elgato/streamdeck";
+import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
 import { toItems } from "../libs/common";
@@ -59,25 +59,20 @@ const station = (state: TunerState): string => {
   }
 };
 
-/** The command to send, or undefined if it cannot be sent in the current band. */
-const commandFor = async (def: CommandDef): Promise<Command | undefined> => {
+/** The command to send. Throws if it cannot be sent in the current band. */
+const commandFor = async (def: CommandDef): Promise<Command> => {
   if ("command" in def) return def.command;
 
   // Frequency tuning only exists for AM and FM.
   const { band } = await refreshSource("tuner");
-  if (band !== "am" && band !== "fm") return undefined;
+  if (band !== "am" && band !== "fm") {
+    throw new Error(`Tuning needs the AM or FM band (current: ${band ?? "unknown"})`);
+  }
   return { name: "setFreq", params: { band, tuning: def.tuning } };
 };
 
 const run = async (feedback: CommandFeedback, id: CommandId): Promise<void> => {
-  const command = await commandFor(COMMANDS[id]);
-  if (!command) {
-    streamDeck.logger.error("Tuner command not available in this band", { command: id });
-    feedback.showAlert();
-    return;
-  }
-
-  await sendYxcCommand(feedback, "tuner", command);
+  await sendYxcCommand(feedback, "tuner", await commandFor(COMMANDS[id]));
 };
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.tuner" })

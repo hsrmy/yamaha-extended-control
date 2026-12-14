@@ -9,6 +9,18 @@ import fs from "node:fs";
 const isWatching = !!process.env.ROLLUP_WATCH;
 const sdPlugin = "xyz.emradc.yamaha-extended-control.sdPlugin";
 
+/** Property Inspector sources. Files starting with "_" are partials, not pages. */
+const uiDir = "src/ui";
+
+const pageNames = () =>
+  fs.readdirSync(uiDir).filter((name) => name.endsWith(".html") && !name.startsWith("_"));
+
+/** Replaces each `<!-- @include _name.html -->` line with that partial from `uiDir`. */
+const expandIncludes = (html) =>
+  html.replace(/^[ \t]*<!-- @include (_[\w-]+\.html) -->\n/gm, (_line, name) =>
+    fs.readFileSync(path.join(uiDir, name), "utf8"),
+  );
+
 /**
  * @type {import('rollup').RollupOptions[]}
  */
@@ -30,6 +42,9 @@ const config = [
         // Not an arrow function: Rollup passes the plugin context as `this`.
         buildStart() {
           this.addWatchFile(`${sdPlugin}/manifest.json`);
+          for (const name of fs.readdirSync(uiDir)) {
+            this.addWatchFile(path.join(uiDir, name));
+          }
         },
       },
       typescript({
@@ -54,36 +69,14 @@ const config = [
         },
       },
       {
-        name: "copy-html",
+        name: "build-html",
         writeBundle: () => {
-          if (!fs.existsSync(`${sdPlugin}/ui`))
-            fs.mkdirSync(`${sdPlugin}/ui`, { recursive: true });
-          for (const name of [
-            "power",
-            "volume",
-            "mute",
-            "input",
-            "zone-feature",
-            "sleep",
-            "sound-program",
-            "scene",
-            "sound-adjust",
-            "sound-mode",
-            "playback",
-            "tuner",
-            "preset",
-            "volume-set",
-            "remote",
-            "system-setting",
-            "dimmer",
-            "speaker-pattern",
-          ]) {
-            const src = `src/ui/${name}.html`;
-            const dest = `${sdPlugin}/ui/${name}.html`;
-            if (fs.existsSync(src)) {
-              fs.copyFileSync(src, dest);
-              console.log(`Copied: ${src} -> ${dest}`);
-            }
+          fs.mkdirSync(`${sdPlugin}/ui`, { recursive: true });
+          for (const name of pageNames()) {
+            const src = path.join(uiDir, name);
+            const dest = `${sdPlugin}/ui/${name}`;
+            fs.writeFileSync(dest, expandIncludes(fs.readFileSync(src, "utf8")));
+            console.log(`Built: ${src} -> ${dest}`);
           }
         },
       },

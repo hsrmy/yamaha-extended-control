@@ -4,7 +4,7 @@ import type { JsonObject } from "@elgato/utils";
 import { toItems } from "../libs/common";
 import { Binder, show } from "../libs/display";
 import { getSystemRange, valuesInRange } from "../yxc/client";
-import { sendYxcCommand } from "../yxc/command";
+import { sendYxcCommand, withParam } from "../yxc/command";
 import { DeviceAction } from "./base";
 
 type DimmerParams = JsonObject & {
@@ -33,12 +33,7 @@ export class SetDimmerAction extends DeviceAction<DimmerParams> {
   }
 
   override async onKeyDown(ev: KeyDownEvent<DimmerParams>): Promise<void> {
-    const value = ev.payload.settings?.value;
-    if (value === undefined || value === "") {
-      ev.action.showAlert();
-      return;
-    }
-
-    await sendYxcCommand(ev.action, "system", { name: "setDimmer", params: { value } });
+    const { value } = ev.payload.settings ?? {};
+    await sendYxcCommand(ev.action, "system", withParam("setDimmer", "value", value));
   }
 }

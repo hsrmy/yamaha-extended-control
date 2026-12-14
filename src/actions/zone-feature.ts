@@ -1,4 +1,4 @@
-import streamDeck, { action, KeyDownEvent } from "@elgato/streamdeck";
+import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
@@ -7,7 +7,7 @@ import type { ZoneState } from "../yxc/state";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import { ZoneAction, zoneOf } from "./base";
-import { SWITCH_MODES, SwitchMode, switchTarget } from "./switch";
+import { SWITCH_MODES, SwitchMode, switchCommand } from "./switch";
 
 /** On/off sound features that can be switched with a single key. */
 const FEATURES = {
@@ -39,14 +39,9 @@ const setFeature = async (
   feature: FeatureId,
   mode: SwitchMode,
 ): Promise<void> => {
-  const enable = await switchTarget(mode, async () => (await refreshZone(zone))[feature]);
-  if (enable === undefined) {
-    streamDeck.logger.error("Feature state unavailable", { zone, feature });
-    feedback.showAlert();
-    return;
-  }
-
-  await sendYxcCommand(feedback, zone, { name: FEATURES[feature].endpoint, params: { enable } });
+  const readCurrent = async () => (await refreshZone(zone))[feature];
+  const command = await switchCommand(FEATURES[feature].endpoint, mode, readCurrent);
+  await sendYxcCommand(feedback, zone, command);
 };
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.zone-feature" })

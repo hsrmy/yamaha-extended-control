@@ -1,9 +1,9 @@
-import streamDeck, { action, KeyDownEvent } from "@elgato/streamdeck";
+import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import type { Render } from "../libs/display";
-import { getZoneFeatures } from "../yxc/client";
+import { getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import type { ZoneState } from "../yxc/state";
@@ -114,12 +114,10 @@ const adjust = async (
   const def = PARAMETERS[parameter];
 
   const current = def.read(await refreshZone(zone));
-  const range = (await getZoneFeatures(zone))?.range_step.find((r) => r.id === def.range);
+  const range = await getZoneRange(zone, def.range);
 
   if (current === undefined || !range) {
-    streamDeck.logger.error("Sound value unavailable", { zone, parameter });
-    feedback.showAlert();
-    return;
+    throw new Error(`${parameter}: ${zone} does not report its value or range`);
   }
 
   const delta = direction === "up" ? range.step : -range.step;

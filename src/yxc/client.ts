@@ -96,6 +96,10 @@ export const valuesInRange = ({ min, max, step }: RangeStep): number[] => {
   return values;
 };
 
+/** The min / max / step of a zone value such as "balance", if the zone has it. */
+export const getZoneRange = async (zone: ZoneId, id: string): Promise<RangeStep | undefined> =>
+  (await getZoneFeatures(zone))?.range_step.find((range) => range.id === id);
+
 /** Scene numbers available in a zone, or an empty list if unknown. */
 export const getSceneNumbers = async (zone: ZoneId): Promise<number[]> => {
   return numbersUpTo((await getZoneFeatures(zone))?.scene_num ?? 0);

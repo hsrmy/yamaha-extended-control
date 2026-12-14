@@ -13,6 +13,7 @@ import {
   getTunerPresetBands,
   getZoneFeatures,
   getZoneIds,
+  getZoneRange,
   valuesInRange,
   yxcGet,
 } from "../../src/yxc/client";
@@ -165,6 +166,21 @@ describe("system features", () => {
     await expect(getSystemFuncIds()).resolves.toEqual([]);
     await expect(getSystemRange("dimmer")).resolves.toBeUndefined();
     await expect(getSpeakerPatternNumbers()).resolves.toEqual([]);
+  });
+});
+
+describe("getZoneRange", () => {
+  it("finds a zone's range by id", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+
+    await expect(getZoneRange("main", "balance")).resolves.toEqual({
+      id: "balance",
+      min: -10,
+      max: 10,
+      step: 1,
+    });
+    await expect(getZoneRange("main", "dialogue_lift")).resolves.toBeUndefined();
+    await expect(getZoneRange("zone4", "balance")).resolves.toBeUndefined();
   });
 });
 

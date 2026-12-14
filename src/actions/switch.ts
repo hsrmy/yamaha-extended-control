@@ -1,19 +1,25 @@
+import type { Command } from "../yxc/command";
+
 /** How a key changes an on/off setting. */
 export type SwitchMode = "on" | "off" | "toggle";
 
 export const SWITCH_MODES: SwitchMode[] = ["on", "off", "toggle"];
 
 /**
- * The value to set for `mode`. A toggle reads the current value with
- * `readCurrent` (from the device, so it is not based on stale state) and
- * returns undefined if the device does not report it.
+ * The `<endpoint>?enable=…` command for `mode`. A toggle reads the current
+ * value with `readCurrent` (from the device, so it is not based on stale
+ * state), and throws if the device does not report it.
  */
-export const switchTarget = async (
+export const switchCommand = async (
+  endpoint: string,
   mode: SwitchMode,
   readCurrent: () => Promise<boolean | undefined>,
-): Promise<boolean | undefined> => {
-  if (mode !== "toggle") return mode === "on";
+): Promise<Command> => {
+  if (mode !== "toggle") return { name: endpoint, params: { enable: mode === "on" } };
 
   const current = await readCurrent();
-  return current === undefined ? undefined : !current;
+  if (current === undefined) {
+    throw new Error(`${endpoint}: the device did not report the current value`);
+  }
+  return { name: endpoint, params: { enable: !current } };
 };
