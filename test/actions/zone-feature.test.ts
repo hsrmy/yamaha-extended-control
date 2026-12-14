@@ -10,6 +10,7 @@ describe("ZoneFeatureAction", () => {
     ["enhancer", "off", "/v1/main/setEnhancer?enable=false"],
     ["surround_3d", "on", "/v1/main/set3dSurround?enable=true"],
     ["bass_extension", "off", "/v1/main/setBassExtension?enable=false"],
+    ["contents_display", "off", "/v1/main/setContentsDisplay?enable=false"],
   ])("switches %s %s without reading the status", async (feature, mode, expected) => {
     const device = mockDevice();
 
@@ -72,6 +73,7 @@ describe("ZoneFeatureAction", () => {
   it("lists features with readable labels", async () => {
     const items = await askItems(new ZoneFeatureAction(), "getZoneFeatures");
     expect(items).toContainEqual({ label: "3D Surround", value: "surround_3d" });
-    expect(items).toHaveLength(6);
+    expect(items).toContainEqual({ label: "Screen Display", value: "contents_display" });
+    expect(items).toHaveLength(7);
   });
 });

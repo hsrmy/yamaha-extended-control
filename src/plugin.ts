@@ -13,6 +13,11 @@ import { SoundModeAction } from "./actions/sound-mode";
 import { PlaybackAction } from "./actions/playback";
 import { TunerAction } from "./actions/tuner";
 import { RecallPresetAction } from "./actions/preset";
+import { SetActualVolumeAction } from "./actions/volume-set";
+import { RemoteKeyAction } from "./actions/remote";
+import { SystemSettingAction } from "./actions/system-setting";
+import { SetDimmerAction } from "./actions/dimmer";
+import { SetSpeakerPatternAction } from "./actions/speaker-pattern";
 import { startSync } from "./yxc/events";
 
 streamDeck.logger.setLevel("info");
@@ -43,6 +48,11 @@ for (const action of [
   new PlaybackAction(),
   new TunerAction(),
   new RecallPresetAction(),
+  new SetActualVolumeAction(),
+  new RemoteKeyAction(),
+  new SystemSettingAction(),
+  new SetDimmerAction(),
+  new SetSpeakerPatternAction(),
 ]) {
   streamDeck.actions.registerAction(action);
 }

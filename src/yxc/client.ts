@@ -3,7 +3,9 @@ import streamDeck from "@elgato/streamdeck";
 import type {
   GetFeaturesResponse,
   GetSoundProgramListResponse,
+  RangeStep,
   SourceId,
+  SystemFuncId,
   ZoneFeatures,
   ZoneId,
 } from "../types/yxc";
@@ -71,6 +73,28 @@ export const getInputIds = async (): Promise<string[]> =>
 /** The feature description of one zone, or undefined if the device has no such zone. */
 export const getZoneFeatures = async (zone: ZoneId): Promise<ZoneFeatures | undefined> =>
   (await getFeatures()).zone?.find((z) => z.id === zone);
+
+/** The system functions the device has (e.g. "speaker_a", "dimmer"). */
+export const getSystemFuncIds = async (): Promise<SystemFuncId[]> =>
+  (await getFeatures()).system?.func_list ?? [];
+
+/** The min / max / step of a system value such as "dimmer", if the device has it. */
+export const getSystemRange = async (id: string): Promise<RangeStep | undefined> =>
+  (await getFeatures()).system?.range_step?.find((range) => range.id === id);
+
+/** Speaker pattern numbers, from 1 to the number the device reports. */
+export const getSpeakerPatternNumbers = async (): Promise<number[]> =>
+  numbersUpTo((await getFeatures()).system?.speaker_pattern_num ?? 0);
+
+/** The values from `min` to `max` in `step`s. */
+export const valuesInRange = ({ min, max, step }: RangeStep): number[] => {
+  if (step <= 0) return [min];
+
+  const values: number[] = [];
+  // Count steps instead of adding, so decimal steps (e.g. 0.5 dB) do not drift.
+  for (let i = 0; min + i * step <= max; i++) values.push(min + i * step);
+  return values;
+};
 
 /** Scene numbers available in a zone, or an empty list if unknown. */
 export const getSceneNumbers = async (zone: ZoneId): Promise<number[]> => {

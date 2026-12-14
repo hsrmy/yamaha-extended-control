@@ -1,5 +1,6 @@
 import type {
   GetCdPlayInfoResponse,
+  GetFuncStatusResponse,
   GetNetusbPlayInfoResponse,
   GetTunerPlayInfoResponse,
   GetZoneStatusResponse,
@@ -14,16 +15,19 @@ export type ZoneState = Status<GetZoneStatusResponse>;
 export type NetusbState = Status<GetNetusbPlayInfoResponse>;
 export type TunerState = Status<GetTunerPlayInfoResponse>;
 export type CdState = Status<GetCdPlayInfoResponse>;
+/** Device-wide settings from system/getFuncStatus (speakers, HDMI out, dimmer, …). */
+export type SystemState = Status<GetFuncStatusResponse>;
 
-/** The state kept for each zone and each playback source. */
+/** The state kept for each zone, each playback source and the system. */
 export type TopicState = { [Z in ZoneId]: ZoneState } & {
   netusb: NetusbState;
   tuner: TunerState;
   cd: CdState;
+  system: SystemState;
 };
 
-/** A zone or a playback source whose state is tracked. */
-export type Topic = ZoneId | SourceId;
+/** A zone, a playback source or the system, whose state is tracked. */
+export type Topic = ZoneId | SourceId | "system";
 
 type Listener = (topic: Topic) => void;
 

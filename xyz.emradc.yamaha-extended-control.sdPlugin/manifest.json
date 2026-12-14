@@ -200,13 +200,93 @@
       "UUID": "xyz.emradc.yamaha-extended-control.preset",
       "PropertyInspectorPath": "ui/preset.html",
       "Icon": "imgs/actions/preset",
-      "Tooltip": "Recalls a tuner or Net/USB preset in a zone.",
+      "Tooltip": "Recalls a tuner or Net/USB preset, or stores the current one.",
       "Controllers": [
         "Keypad"
       ],
       "States": [
         {
           "Image": "imgs/actions/preset",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Volume Set",
+      "UUID": "xyz.emradc.yamaha-extended-control.volume-set",
+      "PropertyInspectorPath": "ui/volume-set.html",
+      "Icon": "imgs/actions/volume-set",
+      "Tooltip": "Sets a zone's volume to a fixed value (e.g. in dB).",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/volume-set",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Remote",
+      "UUID": "xyz.emradc.yamaha-extended-control.remote",
+      "PropertyInspectorPath": "ui/remote.html",
+      "Icon": "imgs/actions/remote",
+      "Tooltip": "Presses a cursor or menu key of the remote control.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/remote",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "System Setting",
+      "UUID": "xyz.emradc.yamaha-extended-control.system-setting",
+      "PropertyInspectorPath": "ui/system-setting.html",
+      "Icon": "imgs/actions/system-setting",
+      "Tooltip": "Turns a device setting such as Speaker A/B or an HDMI output on or off.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/system-setting",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Dimmer",
+      "UUID": "xyz.emradc.yamaha-extended-control.dimmer",
+      "PropertyInspectorPath": "ui/dimmer.html",
+      "Icon": "imgs/actions/dimmer",
+      "Tooltip": "Sets the front display brightness.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/dimmer",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Speaker Pattern",
+      "UUID": "xyz.emradc.yamaha-extended-control.speaker-pattern",
+      "PropertyInspectorPath": "ui/speaker-pattern.html",
+      "Icon": "imgs/actions/speaker-pattern",
+      "Tooltip": "Switches to a stored speaker setting pattern.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/speaker-pattern",
           "TitleAlignment": "bottom"
         }
       ]

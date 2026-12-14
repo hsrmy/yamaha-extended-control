@@ -7,10 +7,12 @@ import { Command, sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
 
 type PresetSource = "tuner" | "netusb";
+type Operation = "recall" | "store";
 
 type PresetParams = {
   zone: ZoneId;
   source: PresetSource;
+  operation: Operation;
   /** Tuner only: "common", or the band when presets are kept per band. */
   band: string;
   num: string;
@@ -18,14 +20,22 @@ type PresetParams = {
 
 const SOURCES: PresetSource[] = ["tuner", "netusb"];
 const SOURCE_LABELS: Record<PresetSource, string> = { tuner: "Tuner", netusb: "Net/USB" };
+const OPERATIONS: Operation[] = ["recall", "store"];
+const OPERATION_LABELS: Record<Operation, string> = {
+  recall: "Recall",
+  store: "Store current (overwrites)",
+};
 
 const sourceOf = (settings?: Partial<PresetParams>): PresetSource =>
   settings?.source ?? "tuner";
 
-/** The recallPreset command, or undefined if a required setting is missing. */
+/** The command for the key, or undefined if a required setting is missing. */
 const commandFor = (zone: ZoneId, settings: Partial<PresetParams>): Command | undefined => {
-  const { num, band } = settings;
+  const { num, band, operation = "recall" } = settings;
   if (!num) return undefined;
+
+  // Stores what is playing now (the tuner's current station and band).
+  if (operation === "store") return { name: "storePreset", params: { num } };
 
   if (sourceOf(settings) === "netusb") {
     return { name: "recallPreset", params: { zone, num } };
@@ -34,14 +44,15 @@ const commandFor = (zone: ZoneId, settings: Partial<PresetParams>): Command | un
 };
 
 /**
- * Recalls a tuner or Net/USB preset. Per the spec, this also switches the
- * zone's input to that source.
+ * Recalls a tuner or Net/USB preset, or stores what is playing now in one.
+ * Per the spec, recalling also switches the zone's input to that source.
  */
 @action({ UUID: "xyz.emradc.yamaha-extended-control.preset" })
 export class RecallPresetAction extends ZoneAction<PresetParams> {
   protected override datasources() {
     return {
       getPresetSources: () => toItems(SOURCES, (source) => SOURCE_LABELS[source]),
+      getPresetOperations: () => toItems(OPERATIONS, (operation) => OPERATION_LABELS[operation]),
       // Bands and preset counts depend on the source chosen on this key.
       getPresetBands: async (settings: Partial<PresetParams>) =>
         sourceOf(settings) === "tuner"

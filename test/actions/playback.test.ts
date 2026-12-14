@@ -12,6 +12,10 @@ describe("PlaybackAction", () => {
     ["cd", "repeat", "/v1/cd/toggleRepeat"],
     ["netusb", "shuffle", "/v1/netusb/toggleShuffle"],
     ["cd", "tray", "/v1/cd/toggleTray"],
+    ["netusb", "repeat_one", "/v1/netusb/setRepeat?mode=one"],
+    ["cd", "repeat_folder", "/v1/cd/setRepeat?mode=folder"],
+    ["netusb", "shuffle_albums", "/v1/netusb/setShuffle?mode=albums"],
+    ["cd", "shuffle_off", "/v1/cd/setShuffle?mode=off"],
   ])("%s %s", async (source, command, expected) => {
     const device = mockDevice();
 
@@ -30,6 +34,8 @@ describe("PlaybackAction", () => {
   it.each([
     ["cd", "play_pause"],
     ["netusb", "tray"],
+    ["netusb", "repeat_folder"],
+    ["cd", "shuffle_songs"],
   ])("alerts without a request for a command %s does not have (%s)", async (source, command) => {
     const device = mockDevice();
 
@@ -73,6 +79,7 @@ describe("PlaybackAction", () => {
     [{ source: "cd", command: "play" }, { playback: "pause" }, "Play\npause"],
     [{ source: "cd", command: "repeat" }, { repeat: "all" }, "Repeat\nall"],
     [{ source: "cd", command: "tray" }, { device_status: "open" }, "Tray\nopen"],
+    [{ source: "cd", command: "repeat_all" }, { repeat: "all" }, "Repeat All\nall"],
   ] as const)("shows %j as the source state", (settings, cdState, expected) => {
     updateState("cd", cdState);
     const key = fakeKey(settings, `playback-${settings.command}`);
@@ -92,5 +99,8 @@ describe("PlaybackAction", () => {
     expect(cd).not.toContainEqual(expect.objectContaining({ value: "play_pause" }));
     expect(netusb).toContainEqual({ label: "Play/Pause", value: "play_pause" });
     expect(netusb).not.toContainEqual(expect.objectContaining({ value: "tray" }));
+    expect(cd).toContainEqual({ label: "Repeat Folder", value: "repeat_folder" });
+    expect(netusb).toContainEqual({ label: "Shuffle Songs", value: "shuffle_songs" });
+    expect(netusb).not.toContainEqual(expect.objectContaining({ value: "shuffle_folder" }));
   });
 });

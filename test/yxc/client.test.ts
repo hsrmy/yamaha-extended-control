@@ -7,9 +7,13 @@ import {
   getSceneNumbers,
   getSoundProgramIds,
   getSourceIds,
+  getSpeakerPatternNumbers,
+  getSystemFuncIds,
+  getSystemRange,
   getTunerPresetBands,
   getZoneFeatures,
   getZoneIds,
+  valuesInRange,
   yxcGet,
 } from "../../src/yxc/client";
 import { features, mockDevice } from "../helpers";
@@ -137,5 +141,47 @@ describe("getSoundProgramIds", () => {
   it("is empty when the device rejects the request", async () => {
     mockDevice({ "/v1/main/getSoundProgramList": { response_code: 4 } });
     await expect(getSoundProgramIds("main")).resolves.toEqual([]);
+  });
+});
+
+describe("system features", () => {
+  it("lists system functions, a range and speaker patterns", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+
+    await expect(getSystemFuncIds()).resolves.toContain("speaker_a");
+    await expect(getSystemRange("dimmer")).resolves.toEqual({
+      id: "dimmer",
+      min: -1,
+      max: 2,
+      step: 1,
+    });
+    await expect(getSystemRange("volume")).resolves.toBeUndefined();
+    await expect(getSpeakerPatternNumbers()).resolves.toEqual([1, 2]);
+  });
+
+  it("is empty for a device without system features", async () => {
+    mockDevice({ "/v1/system/getFeatures": { response_code: 0 } });
+
+    await expect(getSystemFuncIds()).resolves.toEqual([]);
+    await expect(getSystemRange("dimmer")).resolves.toBeUndefined();
+    await expect(getSpeakerPatternNumbers()).resolves.toEqual([]);
+  });
+});
+
+describe("valuesInRange", () => {
+  it("lists the values from min to max", () => {
+    expect(valuesInRange({ id: "x", min: -1, max: 2, step: 1 })).toEqual([-1, 0, 1, 2]);
+  });
+
+  it("does not drift with decimal steps", () => {
+    const values = valuesInRange({ id: "x", min: -80.5, max: 16.5, step: 0.5 });
+
+    expect(values).toHaveLength(195);
+    expect(values.at(-1)).toBe(16.5);
+    expect(values).toContain(-30.5);
+  });
+
+  it("returns only min for a step that is not positive", () => {
+    expect(valuesInRange({ id: "x", min: 3, max: 9, step: 0 })).toEqual([3]);
   });
 });

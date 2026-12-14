@@ -99,6 +99,9 @@ export const features = (overrides: Record<string, unknown> = {}) => ({
   system: {
     zone_num: 2,
     input_list: [{ id: "hdmi1" }, { id: "net_radio" }, { id: "cd" }],
+    func_list: ["speaker_a", "speaker_b", "hdmi_out_1", "dimmer", "wired_lan"],
+    range_step: [{ id: "dimmer", min: -1, max: 2, step: 1 }],
+    speaker_pattern_num: 2,
   },
   zone: [
     {
@@ -109,8 +112,15 @@ export const features = (overrides: Record<string, unknown> = {}) => ({
         { id: "balance", min: -10, max: 10, step: 1 },
         { id: "tone_control", min: -12, max: 12, step: 2 },
         { id: "subwoofer_volume", min: -6, max: 6, step: 1 },
+        { id: "actual_volume_db", min: -80.5, max: 16.5, step: 0.5 },
+        { id: "actual_volume_numeric", min: 0, max: 97, step: 0.5 },
       ],
       tone_control_mode_list: ["manual", "auto", "bypass"],
+      audio_select_list: ["auto", "hdmi", "unavailable"],
+      surr_decoder_type_list: ["toggle", "dolby_surround"],
+      cursor_list: ["up", "down", "select", "return"],
+      menu_list: ["on_screen", "top_menu"],
+      actual_volume_mode_list: ["db", "numeric"],
     },
     { id: "zone2", range_step: [] },
   ],
