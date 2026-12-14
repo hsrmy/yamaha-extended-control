@@ -1,0 +1,96 @@
+import { describe, expect, it } from "@jest/globals";
+
+import { PlaybackAction } from "../../src/actions/playback";
+import { updateState } from "../../src/yxc/state";
+import { askItems, fakeKey, lastTitle, mockDevice, press, release } from "../helpers";
+
+describe("PlaybackAction", () => {
+  it.each([
+    ["netusb", "play_pause", "/v1/netusb/setPlayback?playback=play_pause"],
+    ["netusb", "next", "/v1/netusb/setPlayback?playback=next"],
+    ["cd", "stop", "/v1/cd/setPlayback?playback=stop"],
+    ["cd", "repeat", "/v1/cd/toggleRepeat"],
+    ["netusb", "shuffle", "/v1/netusb/toggleShuffle"],
+    ["cd", "tray", "/v1/cd/toggleTray"],
+  ])("%s %s", async (source, command, expected) => {
+    const device = mockDevice();
+
+    const key = await press(new PlaybackAction(), { source, command });
+
+    expect(device.paths()).toEqual([expected]);
+    expect(key.action.showOk).toHaveBeenCalled();
+  });
+
+  it("defaults to Net/USB play/pause", async () => {
+    const device = mockDevice();
+    await press(new PlaybackAction(), {});
+    expect(device.paths()).toEqual(["/v1/netusb/setPlayback?playback=play_pause"]);
+  });
+
+  it.each([
+    ["cd", "play_pause"],
+    ["netusb", "tray"],
+  ])("alerts without a request for a command %s does not have (%s)", async (source, command) => {
+    const device = mockDevice();
+
+    const key = await press(new PlaybackAction(), { source, command });
+
+    expect(device.requests).toHaveLength(0);
+    expect(key.action.showAlert).toHaveBeenCalled();
+  });
+
+  it("fast-forwards while the key is held", async () => {
+    const device = mockDevice();
+    const settings = { source: "cd", command: "fast_forward" };
+
+    const down = await press(new PlaybackAction(), settings);
+    const up = await release(new PlaybackAction(), settings);
+
+    expect(device.paths()).toEqual([
+      "/v1/cd/setPlayback?playback=fast_forward_start",
+      "/v1/cd/setPlayback?playback=fast_forward_end",
+    ]);
+    // OK is shown once, when the key is released.
+    expect(down.action.showOk).not.toHaveBeenCalled();
+    expect(up.action.showOk).toHaveBeenCalled();
+  });
+
+  it("shows an alert if starting to rewind fails", async () => {
+    mockDevice({ "/v1/netusb/setPlayback": { response_code: 3 } });
+
+    const key = await press(new PlaybackAction(), { source: "netusb", command: "fast_reverse" });
+
+    expect(key.action.showAlert).toHaveBeenCalled();
+  });
+
+  it("sends nothing on release for commands that are not held", async () => {
+    const device = mockDevice();
+    await release(new PlaybackAction(), { source: "netusb", command: "next" });
+    expect(device.requests).toHaveLength(0);
+  });
+
+  it.each([
+    [{ source: "cd", command: "play" }, { playback: "pause" }, "Play\npause"],
+    [{ source: "cd", command: "repeat" }, { repeat: "all" }, "Repeat\nall"],
+    [{ source: "cd", command: "tray" }, { device_status: "open" }, "Tray\nopen"],
+  ] as const)("shows %j as the source state", (settings, cdState, expected) => {
+    updateState("cd", cdState);
+    const key = fakeKey(settings, `playback-${settings.command}`);
+
+    new PlaybackAction().onWillAppear(key as never);
+
+    expect(lastTitle(key)).toBe(expected);
+  });
+
+  it("lists only the commands the chosen source has", async () => {
+    const action = new PlaybackAction();
+
+    const cd = await askItems(action, "getPlaybackCommands", { source: "cd" });
+    const netusb = await askItems(action, "getPlaybackCommands", { source: "netusb" });
+
+    expect(cd).toContainEqual({ label: "Tray", value: "tray" });
+    expect(cd).not.toContainEqual(expect.objectContaining({ value: "play_pause" }));
+    expect(netusb).toContainEqual({ label: "Play/Pause", value: "play_pause" });
+    expect(netusb).not.toContainEqual(expect.objectContaining({ value: "tray" }));
+  });
+});

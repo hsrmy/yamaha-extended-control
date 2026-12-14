@@ -1,0 +1,180 @@
+import { beforeAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import streamDeck from "@elgato/streamdeck";
+
+import { deviceOffline, features, flush, mockDevice } from "../helpers";
+
+// Replace the UDP socket with a fake one, so tests can deliver event messages.
+const handlers: Record<string, (arg: unknown) => void> = {};
+const fakeSocket = {
+  on: jest.fn((name: string, handler: (arg: unknown) => void) => {
+    handlers[name] = handler;
+    return fakeSocket;
+  }),
+  bind: jest.fn((_port: number, onListening?: () => void) => onListening?.()),
+};
+const createSocket = jest.fn((_type: string) => fakeSocket);
+jest.doMock("node:dgram", () => ({ createSocket }));
+
+// Loaded after the dgram mock is in place.
+let events: typeof import("../../src/yxc/events");
+let state: typeof import("../../src/yxc/state");
+
+beforeAll(async () => {
+  events = await import("../../src/yxc/events");
+  state = await import("../../src/yxc/state");
+});
+
+/** Delivers a UDP event message from the device. */
+const receive = (data: unknown): void => {
+  handlers.message(Buffer.from(typeof data === "string" ? data : JSON.stringify(data)));
+};
+
+const DEVICE = {
+  "/v1/system/getFeatures": features({
+    system: { zone_num: 2, input_list: [{ id: "net_radio" }] },
+    tuner: undefined,
+  }),
+  "/v1/main/getStatus": { response_code: 0, power: "on", volume: 40, input: "hdmi1" },
+  "/v1/zone2/getStatus": { response_code: 0, power: "standby" },
+  "/v1/netusb/getPlayInfo": { response_code: 0, playback: "play", repeat: "off" },
+};
+
+// startSync keeps a socket and a timer for the whole run, so it is tested
+// once, first; the later tests reuse that socket.
+describe("startSync", () => {
+  it("listens on UDP 41100, loads every zone and source, and re-syncs every 5 minutes", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    const device = mockDevice(DEVICE);
+
+    events.startSync();
+    await flush();
+
+    expect(createSocket).toHaveBeenCalledWith("udp4");
+    expect(fakeSocket.bind).toHaveBeenCalledWith(41100, expect.any(Function));
+    expect(device.paths()).toEqual(
+      expect.arrayContaining([
+        "/v1/main/getStatus",
+        "/v1/zone2/getStatus",
+        "/v1/netusb/getPlayInfo",
+      ]),
+    );
+    expect(device.paths()).not.toContain("/v1/tuner/getPlayInfo");
+    expect(state.getState("main")).toMatchObject({ power: "on", volume: 40 });
+    expect(state.getState("netusb")).toMatchObject({ playback: "play" });
+
+    device.requests.length = 0;
+    jest.advanceTimersByTime(5 * 60 * 1000);
+    await flush();
+    expect(device.paths()).toContain("/v1/main/getStatus");
+  });
+
+  it("refreshes again but keeps one socket and one timer when called again", async () => {
+    const device = mockDevice(DEVICE);
+    const setIntervalSpy = jest.spyOn(globalThis, "setInterval");
+
+    events.startSync();
+    await flush();
+
+    // Call counts are cleared between tests, so these are calls made by this one.
+    expect(createSocket).not.toHaveBeenCalled();
+    expect(setIntervalSpy).not.toHaveBeenCalled();
+    expect(device.paths()).toContain("/v1/main/getStatus");
+  });
+
+  it("logs instead of throwing when the device cannot be reached", async () => {
+    deviceOffline();
+
+    events.startSync();
+    await flush();
+
+    expect(streamDeck.logger.error).toHaveBeenCalledWith(
+      "Initial sync failed",
+      expect.objectContaining({ error: expect.any(TypeError) }),
+    );
+  });
+});
+
+describe("event messages", () => {
+  beforeEach(() => {
+    state.updateState("main", { power: "on", volume: 10, mute: false, input: "hdmi1" });
+  });
+
+  it("applies power, volume and mute from the event without a request", async () => {
+    const device = mockDevice();
+
+    receive({ main: { power: "standby", volume: 25, mute: true } });
+    await flush();
+
+    expect(state.getState("main")).toMatchObject({ power: "standby", volume: 25, mute: true });
+    expect(device.requests).toHaveLength(0);
+  });
+
+  it("fetches the zone status when it reports status_updated or a new input", async () => {
+    const device = mockDevice({
+      "/v1/zone2/getStatus": { response_code: 0, input: "tuner", input_text: "TUNER" },
+    });
+
+    receive({ zone2: { input: "tuner" } });
+    await flush();
+
+    expect(device.paths()).toEqual(["/v1/zone2/getStatus"]);
+    expect(state.getState("zone2")).toMatchObject({ input: "tuner", input_text: "TUNER" });
+  });
+
+  it("fetches play info for sources whose play info changed", async () => {
+    const device = mockDevice({
+      "/v1/tuner/getPlayInfo": { response_code: 0, band: "fm", fm: { freq: 87500 } },
+    });
+
+    receive({ tuner: { play_info_updated: true }, netusb: { play_time: 42 } });
+    await flush();
+
+    expect(device.paths()).toEqual(["/v1/tuner/getPlayInfo"]);
+    expect(state.getState("tuner")).toMatchObject({ band: "fm" });
+  });
+
+  it("stores the CD tray status from the event", () => {
+    mockDevice();
+    receive({ cd: { device_status: "open" } });
+    expect(state.getState("cd")).toMatchObject({ device_status: "open" });
+  });
+
+  it("keeps the previous state and logs when the device rejects a status request", async () => {
+    mockDevice({ "/v1/main/getStatus": { response_code: 5 } });
+
+    receive({ main: { status_updated: true } });
+    await flush();
+
+    expect(state.getState("main")).toMatchObject({ power: "on", volume: 10 });
+    expect(streamDeck.logger.error).toHaveBeenCalledWith(
+      "status request failed",
+      expect.objectContaining({ path: "/v1/main/getStatus", response_code: 5 }),
+    );
+  });
+
+  it("logs and ignores a message that is not JSON", () => {
+    const listener = jest.fn();
+    const unsubscribe = state.onStateChange(listener);
+
+    receive("not json");
+    unsubscribe();
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(streamDeck.logger.error).toHaveBeenCalledWith(
+      "Invalid event message",
+      expect.any(SyntaxError),
+    );
+  });
+});
+
+describe("refreshZone / refreshSource", () => {
+  it("returns the updated state", async () => {
+    mockDevice({
+      "/v1/zone3/getStatus": { response_code: 0, power: "on", direct: true },
+      "/v1/cd/getPlayInfo": { response_code: 0, playback: "stop" },
+    });
+
+    await expect(events.refreshZone("zone3")).resolves.toMatchObject({ direct: true });
+    await expect(events.refreshSource("cd")).resolves.toMatchObject({ playback: "stop" });
+  });
+});

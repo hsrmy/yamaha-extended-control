@@ -1,0 +1,63 @@
+import { describe, expect, it } from "@jest/globals";
+
+import { onOff, show, unbindDisplay } from "../../src/libs/display";
+import { updateState } from "../../src/yxc/state";
+import { fakeKey, lastTitle } from "../helpers";
+
+describe("show", () => {
+  it("draws the title right away and again when the topic changes", () => {
+    const key = fakeKey({}, "show-1");
+    updateState("main", { volume: 30 });
+
+    show("main", (s) => `Vol ${s.volume}`)(key.action.id, key.action);
+    expect(lastTitle(key)).toBe("Vol 30");
+
+    updateState("main", { volume: 31 });
+    expect(lastTitle(key)).toBe("Vol 31");
+  });
+
+  it("ignores changes to other topics", () => {
+    const key = fakeKey({}, "show-2");
+    show("zone2", (s) => `Mute ${onOff(s.mute)}`)(key.action.id, key.action);
+    const drawn = key.action.setTitle.mock.calls.length;
+
+    updateState("main", { mute: true });
+    updateState("netusb", { playback: "stop" });
+
+    expect(key.action.setTitle).toHaveBeenCalledTimes(drawn);
+  });
+
+  it("replaces the previous binding when a key is bound again", () => {
+    const key = fakeKey({}, "show-3");
+    show("main", () => "old")(key.action.id, key.action);
+    show("netusb", (s) => `new ${s.playback}`)(key.action.id, key.action);
+    key.action.setTitle.mockClear();
+
+    updateState("main", { volume: 1 });
+    expect(key.action.setTitle).not.toHaveBeenCalled();
+
+    updateState("netusb", { playback: "pause" });
+    expect(lastTitle(key)).toBe("new pause");
+  });
+
+  it("stops updating after unbindDisplay", () => {
+    const key = fakeKey({}, "show-4");
+    show("main", (s) => `${s.volume}`)(key.action.id, key.action);
+    unbindDisplay(key.action.id);
+    key.action.setTitle.mockClear();
+
+    updateState("main", { volume: 99 });
+
+    expect(key.action.setTitle).not.toHaveBeenCalled();
+  });
+});
+
+describe("onOff", () => {
+  it.each([
+    [true, "ON"],
+    [false, "OFF"],
+    [undefined, "-"],
+  ])("%s -> %s", (value, expected) => {
+    expect(onOff(value)).toBe(expected);
+  });
+});
