@@ -1,5 +1,7 @@
 # Yamaha Extended Control プラグイン（Stream Deck用）
 
+[![CI](https://github.com/hsrmy/yamaha-extended-control/actions/workflows/ci.yml/badge.svg)](https://github.com/hsrmy/yamaha-extended-control/actions/workflows/ci.yml)
+
 Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [Stream Deck](https://www.elgato.com/stream-deck) プラグインです。
 
 > English version: [README.md](README.md)
@@ -97,6 +99,8 @@ npm run typecheck       # ソースとテストの型チェック
 ```
 
 テストは Stream Deck やアンプがなくても動きます。`@elgato/streamdeck` は `test/__mocks__/` のモックに置き換わり、`fetch` と UDP ソケットも偽物に差し替えています。Jest は SWC でテストを変換するだけで型はチェックしないので、`npm run typecheck` も合わせて実行してください。
+
+`main` への push とプルリクエストのたびに、GitHub Actions（`.github/workflows/ci.yml`）が型チェック、テスト、ビルド、`streamdeck validate` を実行します。`src/ui/` を変更したのに、生成した `xyz.emradc.yamaha-extended-control.sdPlugin/ui/` のページをコミットし忘れた場合も失敗します。
 
 ## プロジェクト構成
 

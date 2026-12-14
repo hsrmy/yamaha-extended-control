@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The plugin runs on Node.js 24 (manifest Nodejs.Version).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type-check sources and tests
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      # The built Property Inspector pages are committed, so they must match the sources.
+      - name: Check built pages are up to date
+        run: |
+          changes="$(git status --porcelain -- xyz.emradc.yamaha-extended-control.sdPlugin/ui)"
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "::error::Run npm run build and commit xyz.emradc.yamaha-extended-control.sdPlugin/ui"
+            exit 1
+          fi
+
+      - name: Validate the plugin
+        run: npx streamdeck validate xyz.emradc.yamaha-extended-control.sdPlugin
