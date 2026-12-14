@@ -3,7 +3,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import { getSceneNumbers } from "../yxc/client";
-import { sendYxcCommand } from "../yxc/command";
+import { sendYxcCommand, withParam } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
 
 type SceneParams = {
@@ -22,14 +22,11 @@ export class RecallSceneAction extends ZoneAction<SceneParams> {
   }
 
   override async onKeyDown(ev: KeyDownEvent<SceneParams>): Promise<void> {
-    const zone = zoneOf(ev.payload.settings);
-    const scene = ev.payload.settings?.scene;
-
-    if (!scene) {
-      ev.action.showAlert();
-      return;
-    }
-
-    await sendYxcCommand(ev.action, zone, { name: "recallScene", params: { num: scene } });
+    const { scene } = ev.payload.settings ?? {};
+    await sendYxcCommand(
+      ev.action,
+      zoneOf(ev.payload.settings),
+      withParam("recallScene", "num", scene),
+    );
   }
 }

@@ -159,14 +159,10 @@ export class PlaybackAction extends DeviceAction<PlaybackParams> {
 
   override async onKeyDown(ev: KeyDownEvent<PlaybackParams>): Promise<void> {
     const command = commandOf(ev.payload.settings);
-    if (!command) {
-      ev.action.showAlert();
-      return;
-    }
-
-    const def: CommandDef = COMMANDS[command];
-    const feedback = def.release ? alertOnly(ev.action) : ev.action;
-    await sendYxcCommand(feedback, sourceOf(ev.payload.settings), def.press);
+    const def: CommandDef | undefined = command && COMMANDS[command];
+    // A held command reports OK when it is released.
+    const feedback = def?.release ? alertOnly(ev.action) : ev.action;
+    await sendYxcCommand(feedback, sourceOf(ev.payload.settings), def?.press);
   }
 
   override async onKeyUp(ev: KeyUpEvent<PlaybackParams>): Promise<void> {

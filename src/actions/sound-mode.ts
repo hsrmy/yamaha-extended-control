@@ -4,7 +4,7 @@ import type { ZoneFeatures, ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import type { Render } from "../libs/display";
 import { getZoneFeatures } from "../yxc/client";
-import { sendYxcCommand } from "../yxc/command";
+import { sendYxcCommand, withParam } from "../yxc/command";
 import type { ZoneState } from "../yxc/state";
 import { ZoneAction, zoneOf } from "./base";
 
@@ -98,15 +98,11 @@ export class SoundModeAction extends ZoneAction<SoundModeParams> {
   }
 
   override async onKeyDown(ev: KeyDownEvent<SoundModeParams>): Promise<void> {
-    const zone = zoneOf(ev.payload.settings);
     const { endpoint, param } = TARGETS[targetOf(ev.payload.settings)];
-    const value = ev.payload.settings?.mode;
-
-    if (!value) {
-      ev.action.showAlert();
-      return;
-    }
-
-    await sendYxcCommand(ev.action, zone, { name: endpoint, params: { [param]: value } });
+    await sendYxcCommand(
+      ev.action,
+      zoneOf(ev.payload.settings),
+      withParam(endpoint, param, ev.payload.settings?.mode),
+    );
   }
 }

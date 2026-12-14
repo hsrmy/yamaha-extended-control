@@ -18,6 +18,19 @@ export type Command = {
   params?: CommandParams;
 };
 
+/** Where a command goes: a zone, a playback source or the system. */
+export type Target = ZoneId | SourceId | "system";
+
+/**
+ * A command with one parameter, or undefined when the value is not set
+ * (a key whose setting has not been chosen yet).
+ */
+export const withParam = (
+  name: string,
+  param: string,
+  value: string | undefined,
+): Command | undefined => (value ? { name, params: { [param]: value } } : undefined);
+
 /** Builds `name?key=value&…`, encoding each value. */
 const toQuery = ({ name, params = {} }: Command): string => {
   const query = Object.entries(params)
@@ -28,13 +41,19 @@ const toQuery = ({ name, params = {} }: Command): string => {
 
 /**
  * Sends a YXC control command to `/v1/<target>/<name>?<params>` and reports
- * the result on the key (OK / Alert) and in the log.
+ * the result on the key (OK / Alert) and in the log. Without a command (the
+ * key is not set up yet), only shows an alert.
  */
 export const sendYxcCommand = async (
   feedback: CommandFeedback,
-  target: ZoneId | SourceId | "system",
-  command: Command,
+  target: Target,
+  command: Command | undefined,
 ): Promise<void> => {
+  if (!command) {
+    feedback.showAlert();
+    return;
+  }
+
   const { name, params } = command;
   try {
     const { response_code } = await yxcGet<BaseResponse>(`/v1/${target}/${toQuery(command)}`);
@@ -55,8 +74,9 @@ export const sendYxcCommand = async (
 
 /**
  * Runs a key's work, which may read from the device before sending a
- * command. If it throws (e.g. the device cannot be reached), shows an alert
- * on the key and logs the error under `label`.
+ * command. If it throws (e.g. the device cannot be reached, or does not
+ * report a value the work needs), shows an alert on the key and logs the
+ * error under `label`.
  */
 export const alertOnError = async (
   feedback: CommandFeedback,

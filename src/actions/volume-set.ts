@@ -1,9 +1,9 @@
-import streamDeck, { action, KeyDownEvent } from "@elgato/streamdeck";
+import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import type { Render } from "../libs/display";
-import { getZoneFeatures } from "../yxc/client";
+import { getZoneFeatures, getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
 
@@ -28,14 +28,10 @@ const setVolume = async (
   text: string | undefined,
 ): Promise<void> => {
   const value = Number(text);
-  const range = (await getZoneFeatures(zone))?.range_step.find(
-    (r) => r.id === `actual_volume_${mode}`,
-  );
+  const range = await getZoneRange(zone, `actual_volume_${mode}`);
 
   if (!text || Number.isNaN(value) || !range || value < range.min || value > range.max) {
-    streamDeck.logger.error("Volume out of range", { zone, mode, value: text, range });
-    feedback.showAlert();
-    return;
+    throw new Error(`Volume "${text ?? ""}" (${mode}) is not in the range of ${zone}`);
   }
 
   await sendYxcCommand(feedback, zone, { name: "setActualVolume", params: { mode, value } });

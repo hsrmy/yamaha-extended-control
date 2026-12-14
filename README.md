@@ -86,7 +86,7 @@ npm run build
 npm run watch
 ```
 
-Rollup compiles TypeScript sources under `src/` and outputs to `xyz.emradc.yamaha-extended-control.sdPlugin/bin/`.
+Rollup compiles TypeScript sources under `src/` and outputs to `xyz.emradc.yamaha-extended-control.sdPlugin/bin/`. It also builds each Property Inspector page in `src/ui/` into `xyz.emradc.yamaha-extended-control.sdPlugin/ui/`, expanding `<!-- @include _name.html -->` lines with the shared parts (files starting with `_`).
 
 ### Test
 
@@ -132,7 +132,7 @@ src/
 │   ├── display.ts         # Shows zone / source state on keys
 │   └── common.ts          # Utility functions (dropdown items, event names)
 ├── types/                 # TypeScript type definitions
-└── ui/                    # Property Inspector HTML/TS
+└── ui/                    # Property Inspector pages; _connection.html is the shared IP / port fields
 ```
 
 ## License

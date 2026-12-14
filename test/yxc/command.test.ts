@@ -1,7 +1,7 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import streamDeck from "@elgato/streamdeck";
 
-import { alertOnError, sendYxcCommand } from "../../src/yxc/command";
+import { alertOnError, sendYxcCommand, withParam } from "../../src/yxc/command";
 import { deviceOffline, mockDevice } from "../helpers";
 
 const feedback = () => ({ showOk: jest.fn(), showAlert: jest.fn() });
@@ -57,6 +57,36 @@ describe("sendYxcCommand", () => {
 
     expect(key.showAlert).toHaveBeenCalled();
     expect(streamDeck.logger.error).toHaveBeenCalledWith("setMute error:", expect.any(TypeError));
+  });
+});
+
+describe("sendYxcCommand without a command", () => {
+  it("shows an alert without a request (the key is not set up)", async () => {
+    const device = mockDevice();
+    const key = feedback();
+
+    await sendYxcCommand(key, "main", undefined);
+
+    expect(device.requests).toHaveLength(0);
+    expect(key.showAlert).toHaveBeenCalled();
+  });
+});
+
+describe("withParam", () => {
+  it("builds a command with one parameter", () => {
+    expect(withParam("recallScene", "num", "2")).toEqual({
+      name: "recallScene",
+      params: { num: "2" },
+    });
+    // "0" is a value, not a missing one.
+    expect(withParam("setDimmer", "value", "0")).toEqual({
+      name: "setDimmer",
+      params: { value: "0" },
+    });
+  });
+
+  it.each([undefined, ""])("is undefined for %j", (value) => {
+    expect(withParam("recallScene", "num", value)).toBeUndefined();
   });
 });
 

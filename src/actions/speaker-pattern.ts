@@ -4,7 +4,7 @@ import type { JsonObject } from "@elgato/utils";
 import { toItems } from "../libs/common";
 import { Binder, show } from "../libs/display";
 import { getSpeakerPatternNumbers } from "../yxc/client";
-import { sendYxcCommand } from "../yxc/command";
+import { sendYxcCommand, withParam } from "../yxc/command";
 import { DeviceAction } from "./base";
 
 type SpeakerPatternParams = JsonObject & {
@@ -26,12 +26,7 @@ export class SetSpeakerPatternAction extends DeviceAction<SpeakerPatternParams> 
   }
 
   override async onKeyDown(ev: KeyDownEvent<SpeakerPatternParams>): Promise<void> {
-    const num = ev.payload.settings?.num;
-    if (!num) {
-      ev.action.showAlert();
-      return;
-    }
-
-    await sendYxcCommand(ev.action, "system", { name: "setSpeakerPattern", params: { num } });
+    const { num } = ev.payload.settings ?? {};
+    await sendYxcCommand(ev.action, "system", withParam("setSpeakerPattern", "num", num));
   }
 }

@@ -1,4 +1,4 @@
-import streamDeck, { action, KeyDownEvent } from "@elgato/streamdeck";
+import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
 import { toItems } from "../libs/common";
@@ -7,7 +7,7 @@ import { getSystemFuncIds } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshSystem } from "../yxc/events";
 import { DeviceAction } from "./base";
-import { SWITCH_MODES, SwitchMode, switchTarget } from "./switch";
+import { SWITCH_MODES, SwitchMode, switchCommand } from "./switch";
 
 /**
  * Device-wide on/off settings. Each id is both the system `func_list` entry
@@ -43,17 +43,9 @@ const apply = async (
   setting: SettingId,
   mode: SwitchMode,
 ): Promise<void> => {
-  const enable = await switchTarget(mode, async () => (await refreshSystem())[setting]);
-  if (enable === undefined) {
-    streamDeck.logger.error("System setting state unavailable", { setting });
-    feedback.showAlert();
-    return;
-  }
-
-  await sendYxcCommand(feedback, "system", {
-    name: SETTINGS[setting].endpoint,
-    params: { enable },
-  });
+  const readCurrent = async () => (await refreshSystem())[setting];
+  const command = await switchCommand(SETTINGS[setting].endpoint, mode, readCurrent);
+  await sendYxcCommand(feedback, "system", command);
 };
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.system-setting" })
