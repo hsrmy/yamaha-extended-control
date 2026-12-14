@@ -3,7 +3,7 @@ import type { JsonObject } from "@elgato/utils";
 
 import { toItems } from "../libs/common";
 import { Binder, show } from "../libs/display";
-import { CommandFeedback, sendYxcCommand } from "../yxc/command";
+import { Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { DeviceAction } from "./base";
 
 type PlaybackSource = "netusb" | "cd";
@@ -19,51 +19,67 @@ type PlayInfo = {
 type CommandDef = {
   label: string;
   sources: readonly PlaybackSource[];
-  /** Query sent when the key is pressed. */
-  press: string;
-  /** Query sent when the key is released, for commands that last while held. */
-  release?: string;
+  /** Command sent when the key is pressed. */
+  press: Command;
+  /** Command sent when the key is released, for commands that last while held. */
+  release?: Command;
   /** What the key shows, from the source's play info. */
   status: (state: PlayInfo) => string | undefined;
 };
 
 const BOTH = ["netusb", "cd"] as const;
 const playing = (s: PlayInfo) => s.playback;
+const setPlayback = (playback: string): Command => ({ name: "setPlayback", params: { playback } });
 
 const COMMANDS = {
-  play: { label: "Play", sources: BOTH, press: "setPlayback?playback=play", status: playing },
-  pause: { label: "Pause", sources: BOTH, press: "setPlayback?playback=pause", status: playing },
+  play: { label: "Play", sources: BOTH, press: setPlayback("play"), status: playing },
+  pause: { label: "Pause", sources: BOTH, press: setPlayback("pause"), status: playing },
   play_pause: {
     label: "Play/Pause",
     sources: ["netusb"],
-    press: "setPlayback?playback=play_pause",
+    press: setPlayback("play_pause"),
     status: playing,
   },
-  stop: { label: "Stop", sources: BOTH, press: "setPlayback?playback=stop", status: playing },
+  stop: { label: "Stop", sources: BOTH, press: setPlayback("stop"), status: playing },
   previous: {
     label: "Previous",
     sources: BOTH,
-    press: "setPlayback?playback=previous",
+    press: setPlayback("previous"),
     status: playing,
   },
-  next: { label: "Next", sources: BOTH, press: "setPlayback?playback=next", status: playing },
+  next: { label: "Next", sources: BOTH, press: setPlayback("next"), status: playing },
   fast_reverse: {
     label: "Rewind",
     sources: BOTH,
-    press: "setPlayback?playback=fast_reverse_start",
-    release: "setPlayback?playback=fast_reverse_end",
+    press: setPlayback("fast_reverse_start"),
+    release: setPlayback("fast_reverse_end"),
     status: playing,
   },
   fast_forward: {
     label: "Fast Fwd",
     sources: BOTH,
-    press: "setPlayback?playback=fast_forward_start",
-    release: "setPlayback?playback=fast_forward_end",
+    press: setPlayback("fast_forward_start"),
+    release: setPlayback("fast_forward_end"),
     status: playing,
   },
-  repeat: { label: "Repeat", sources: BOTH, press: "toggleRepeat", status: (s) => s.repeat },
-  shuffle: { label: "Shuffle", sources: BOTH, press: "toggleShuffle", status: (s) => s.shuffle },
-  tray: { label: "Tray", sources: ["cd"], press: "toggleTray", status: (s) => s.device_status },
+  repeat: {
+    label: "Repeat",
+    sources: BOTH,
+    press: { name: "toggleRepeat" },
+    status: (s) => s.repeat,
+  },
+  shuffle: {
+    label: "Shuffle",
+    sources: BOTH,
+    press: { name: "toggleShuffle" },
+    status: (s) => s.shuffle,
+  },
+  tray: {
+    label: "Tray",
+    sources: ["cd"],
+    press: { name: "toggleTray" },
+    status: (s) => s.device_status,
+  },
 } satisfies Record<string, CommandDef>;
 
 type CommandId = keyof typeof COMMANDS;
@@ -85,9 +101,6 @@ const commandOf = (settings?: Partial<PlaybackParams>): CommandId | undefined =>
   const sources: readonly PlaybackSource[] = COMMANDS[command].sources;
   return sources.includes(sourceOf(settings)) ? command : undefined;
 };
-
-const send = (feedback: CommandFeedback, source: PlaybackSource, query: string): Promise<void> =>
-  sendYxcCommand(feedback, query.split("?")[0], source, query, { query });
 
 /** Feedback that only reports failures, for the first half of a held command. */
 const alertOnly = (feedback: CommandFeedback): CommandFeedback => ({
@@ -128,7 +141,7 @@ export class PlaybackAction extends DeviceAction<PlaybackParams> {
 
     const def: CommandDef = COMMANDS[command];
     const feedback = def.release ? alertOnly(ev.action) : ev.action;
-    await send(feedback, sourceOf(ev.payload.settings), def.press);
+    await sendYxcCommand(feedback, sourceOf(ev.payload.settings), def.press);
   }
 
   override async onKeyUp(ev: KeyUpEvent<PlaybackParams>): Promise<void> {
@@ -136,6 +149,6 @@ export class PlaybackAction extends DeviceAction<PlaybackParams> {
     const release = command ? (COMMANDS[command] as CommandDef).release : undefined;
     if (!release) return;
 
-    await send(ev.action, sourceOf(ev.payload.settings), release);
+    await sendYxcCommand(ev.action, sourceOf(ev.payload.settings), release);
   }
 }

@@ -35,12 +35,6 @@ export class SetSoundProgramAction extends ZoneAction<SoundProgramParams> {
       return;
     }
 
-    await sendYxcCommand(
-      ev.action,
-      "setSoundProgram",
-      zone,
-      `setSoundProgram?program=${encodeURIComponent(program)}`,
-      { program },
-    );
+    await sendYxcCommand(ev.action, zone, { name: "setSoundProgram", params: { program } });
   }
 }

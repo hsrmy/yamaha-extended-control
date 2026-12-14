@@ -3,7 +3,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import { getPresetNumbers, getTunerPresetBands } from "../yxc/client";
-import { sendYxcCommand } from "../yxc/command";
+import { Command, sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
 
 type PresetSource = "tuner" | "netusb";
@@ -22,15 +22,15 @@ const SOURCE_LABELS: Record<PresetSource, string> = { tuner: "Tuner", netusb: "N
 const sourceOf = (settings?: Partial<PresetParams>): PresetSource =>
   settings?.source ?? "tuner";
 
-/** The recallPreset query, or undefined if a required setting is missing. */
-const queryFor = (zone: ZoneId, settings: Partial<PresetParams>): string | undefined => {
+/** The recallPreset command, or undefined if a required setting is missing. */
+const commandFor = (zone: ZoneId, settings: Partial<PresetParams>): Command | undefined => {
   const { num, band } = settings;
   if (!num) return undefined;
 
   if (sourceOf(settings) === "netusb") {
-    return `recallPreset?zone=${zone}&num=${num}`;
+    return { name: "recallPreset", params: { zone, num } };
   }
-  return band ? `recallPreset?zone=${zone}&band=${band}&num=${num}` : undefined;
+  return band ? { name: "recallPreset", params: { zone, band, num } } : undefined;
 };
 
 /**
@@ -57,13 +57,13 @@ export class RecallPresetAction extends ZoneAction<PresetParams> {
   override async onKeyDown(ev: KeyDownEvent<PresetParams>): Promise<void> {
     const settings = ev.payload.settings ?? {};
     const source = sourceOf(settings);
-    const query = queryFor(zoneOf(settings), settings);
+    const command = commandFor(zoneOf(settings), settings);
 
-    if (!query) {
+    if (!command) {
       ev.action.showAlert();
       return;
     }
 
-    await sendYxcCommand(ev.action, "recallPreset", source, query, { query });
+    await sendYxcCommand(ev.action, source, command);
   }
 }

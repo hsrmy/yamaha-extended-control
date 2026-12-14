@@ -68,10 +68,6 @@ export class SoundModeAction extends ZoneAction<SoundModeParams> {
       return;
     }
 
-    const { endpoint } = TARGETS[target];
-    await sendYxcCommand(ev.action, endpoint, zone, `${endpoint}?mode=${encodeURIComponent(mode)}`, {
-      target,
-      mode,
-    });
+    await sendYxcCommand(ev.action, zone, { name: TARGETS[target].endpoint, params: { mode } });
   }
 }

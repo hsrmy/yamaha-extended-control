@@ -3,7 +3,7 @@ import type { JsonObject } from "@elgato/utils";
 
 import { toItems } from "../libs/common";
 import { Binder, show } from "../libs/display";
-import { sendYxcCommand } from "../yxc/command";
+import { alertOnError, Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshSource } from "../yxc/events";
 import type { TunerState } from "../yxc/state";
 import { DeviceAction } from "./base";
@@ -11,21 +11,24 @@ import { DeviceAction } from "./base";
 type CommandDef = {
   label: string;
 } & (
-  | { query: string }
+  | { command: Command }
   /** setFreq `tuning` value; the band is taken from the tuner's current state. */
   | { tuning: "up" | "down" | "auto_up" | "auto_down" }
 );
 
+const setBand = (band: string): Command => ({ name: "setBand", params: { band } });
+const switchPreset = (dir: string): Command => ({ name: "switchPreset", params: { dir } });
+
 const COMMANDS = {
-  band_am: { label: "AM", query: "setBand?band=am" },
-  band_fm: { label: "FM", query: "setBand?band=fm" },
-  band_dab: { label: "DAB", query: "setBand?band=dab" },
+  band_am: { label: "AM", command: setBand("am") },
+  band_fm: { label: "FM", command: setBand("fm") },
+  band_dab: { label: "DAB", command: setBand("dab") },
   tune_up: { label: "Tune +", tuning: "up" },
   tune_down: { label: "Tune -", tuning: "down" },
   seek_up: { label: "Seek +", tuning: "auto_up" },
   seek_down: { label: "Seek -", tuning: "auto_down" },
-  preset_next: { label: "Preset +", query: "switchPreset?dir=next" },
-  preset_previous: { label: "Preset -", query: "switchPreset?dir=previous" },
+  preset_next: { label: "Preset +", command: switchPreset("next") },
+  preset_previous: { label: "Preset -", command: switchPreset("previous") },
 } satisfies Record<string, CommandDef>;
 
 type CommandId = keyof typeof COMMANDS;
@@ -53,14 +56,25 @@ const station = (state: TunerState): string => {
   }
 };
 
-/** The query for a command, or undefined if it cannot be sent in the current band. */
-const queryFor = async (def: CommandDef): Promise<string | undefined> => {
-  if ("query" in def) return def.query;
+/** The command to send, or undefined if it cannot be sent in the current band. */
+const commandFor = async (def: CommandDef): Promise<Command | undefined> => {
+  if ("command" in def) return def.command;
 
   // Frequency tuning only exists for AM and FM.
   const { band } = await refreshSource("tuner");
   if (band !== "am" && band !== "fm") return undefined;
-  return `setFreq?band=${band}&tuning=${def.tuning}`;
+  return { name: "setFreq", params: { band, tuning: def.tuning } };
+};
+
+const run = async (feedback: CommandFeedback, id: CommandId): Promise<void> => {
+  const command = await commandFor(COMMANDS[id]);
+  if (!command) {
+    streamDeck.logger.error("Tuner command not available in this band", { command: id });
+    feedback.showAlert();
+    return;
+  }
+
+  await sendYxcCommand(feedback, "tuner", command);
 };
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.tuner" })
@@ -77,20 +91,8 @@ export class TunerAction extends DeviceAction<TunerParams> {
   }
 
   override async onKeyDown(ev: KeyDownEvent<TunerParams>): Promise<void> {
-    const command = commandOf(ev.payload.settings);
+    const id = commandOf(ev.payload.settings);
 
-    try {
-      const query = await queryFor(COMMANDS[command]);
-      if (!query) {
-        streamDeck.logger.error("Tuner command not available in this band", { command });
-        ev.action.showAlert();
-        return;
-      }
-
-      await sendYxcCommand(ev.action, query.split("?")[0], "tuner", query, { command });
-    } catch (error) {
-      ev.action.showAlert();
-      streamDeck.logger.error("tuner command failed", error);
-    }
+    await alertOnError(ev.action, "tuner command failed", () => run(ev.action, id));
   }
 }

@@ -35,6 +35,9 @@ export const yxcGet = async <T>(path: string): Promise<T> => {
   return (await res.json()) as T;
 };
 
+/** 1, 2, … `count`; empty when `count` is 0. */
+const numbersUpTo = (count: number): number[] => Array.from({ length: count }, (_, i) => i + 1);
+
 const getFeatures = async (): Promise<GetFeaturesResponse> => {
   try {
     const data = await yxcGet<GetFeaturesResponse>("/v1/system/getFeatures");
@@ -71,8 +74,7 @@ export const getZoneFeatures = async (zone: ZoneId): Promise<ZoneFeatures | unde
 
 /** Scene numbers available in a zone, or an empty list if unknown. */
 export const getSceneNumbers = async (zone: ZoneId): Promise<number[]> => {
-  const sceneNum = (await getZoneFeatures(zone))?.scene_num ?? 0;
-  return Array.from({ length: sceneNum }, (_, i) => i + 1);
+  return numbersUpTo((await getZoneFeatures(zone))?.scene_num ?? 0);
 };
 
 /** Playback sources the device has (tuner, Net/USB, CD). */
@@ -89,8 +91,7 @@ export const getSourceIds = async (): Promise<SourceId[]> => {
 
 /** Preset numbers of a source, from 1 to the number the device reports. */
 export const getPresetNumbers = async (source: "tuner" | "netusb"): Promise<number[]> => {
-  const num = (await getFeatures())[source]?.preset.num ?? 0;
-  return Array.from({ length: num }, (_, i) => i + 1);
+  return numbersUpTo((await getFeatures())[source]?.preset.num ?? 0);
 };
 
 /**
