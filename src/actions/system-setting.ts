@@ -60,7 +60,11 @@ const apply = async (
 export class SystemSettingAction extends DeviceAction<SystemSettingParams> {
   protected override display(settings: Partial<SystemSettingParams>): Binder {
     const setting = settingOf(settings);
-    return show("system", (state) => `${SETTINGS[setting].label}\n${onOff(state[setting])}`);
+    return show(
+      "system",
+      (state) => `${SETTINGS[setting].label}\n${onOff(state[setting])}`,
+      (state) => state[setting],
+    );
   }
 
   protected override datasources() {

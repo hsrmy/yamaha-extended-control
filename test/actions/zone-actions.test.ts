@@ -8,7 +8,7 @@ import { SetSoundProgramAction } from "../../src/actions/sound-program";
 import { RecallSceneAction } from "../../src/actions/scene";
 import { SoundModeAction } from "../../src/actions/sound-mode";
 import { updateState } from "../../src/yxc/state";
-import { askItems, fakeKey, features, lastTitle, mockDevice, press } from "../helpers";
+import { askItems, fakeKey, features, lastState, lastTitle, mockDevice, press } from "../helpers";
 
 describe("key presses send the expected request", () => {
   it.each([
@@ -82,6 +82,32 @@ describe("key titles", () => {
     action.onWillAppear(key as never);
 
     expect(lastTitle(key)).toBe("Power\n-");
+  });
+});
+
+describe("on / off images", () => {
+  it.each([
+    ["Power on", new SetPowerAction(), { power: "on" }, 1],
+    ["Power standby", new SetPowerAction(), { power: "standby" }, 0],
+    ["Muted", new SetMuteAction(), { mute: true }, 1],
+    ["Not muted", new SetMuteAction(), { mute: false }, 0],
+  ] as const)("%s", (name, action, zoneState, expected) => {
+    updateState("zone3", zoneState);
+    const key = fakeKey({ zone: "zone3" }, `image-${name}`);
+
+    action.onWillAppear(key as never);
+    action.onWillDisappear(key as never);
+
+    expect(lastState(key)).toBe(expected);
+  });
+
+  it("does not switch images on keys without an on / off state", () => {
+    updateState("zone3", { volume: 20 });
+    const key = fakeKey({ zone: "zone3" }, "image-volume");
+
+    new SetVolumeAction().onWillAppear(key as never);
+
+    expect(key.action.setState).not.toHaveBeenCalled();
   });
 });
 

@@ -45,6 +45,7 @@ export const fakeKey = <T extends object>(settings: T, id = "key-1") => {
     showOk: jest.fn(),
     showAlert: jest.fn(),
     setTitle: jest.fn(async (_title: string) => undefined),
+    setState: jest.fn(async (_state: 0 | 1) => undefined),
     isKey: () => true,
     isDial: () => false,
     getSettings: jest.fn(async () => settings),
@@ -86,6 +87,10 @@ export const askItems = async (action: KeyHandlers, event: string, settings: obj
 /** The last title set on a fake key. */
 export const lastTitle = (key: ReturnType<typeof fakeKey>): string | undefined =>
   key.action.setTitle.mock.calls.at(-1)?.[0];
+
+/** The last state (0 = off image, 1 = on image) set on a fake key. */
+export const lastState = (key: ReturnType<typeof fakeKey>): 0 | 1 | undefined =>
+  key.action.setState.mock.calls.at(-1)?.[0];
 
 /** Lets pending promise callbacks (e.g. a fetch that was not awaited) run. */
 export const flush = async (): Promise<void> => {

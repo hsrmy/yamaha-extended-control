@@ -2,7 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import streamDeck from "@elgato/streamdeck";
 
 import { ZoneFeatureAction } from "../../src/actions/zone-feature";
-import { askItems, deviceOffline, mockDevice, press } from "../helpers";
+import { askItems, deviceOffline, fakeKey, lastState, mockDevice, press } from "../helpers";
+import { updateState } from "../../src/yxc/state";
 
 describe("ZoneFeatureAction", () => {
   it.each([
@@ -68,6 +69,19 @@ describe("ZoneFeatureAction", () => {
 
     expect(key.action.showAlert).toHaveBeenCalled();
     expect(streamDeck.logger.error).toHaveBeenCalledWith("zone feature failed", expect.anything());
+  });
+
+  it("shows the feature's on / off image", () => {
+    updateState("zone2", { enhancer: true, direct: false });
+    const action = new ZoneFeatureAction();
+    const enhancer = fakeKey({ zone: "zone2", feature: "enhancer" }, "feature-enhancer");
+    const direct = fakeKey({ zone: "zone2", feature: "direct" }, "feature-direct");
+
+    action.onWillAppear(enhancer as never);
+    action.onWillAppear(direct as never);
+
+    expect(lastState(enhancer)).toBe(1);
+    expect(lastState(direct)).toBe(0);
   });
 
   it("lists features with readable labels", async () => {

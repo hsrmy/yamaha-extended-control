@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 
 import { onOff, show, unbindDisplay } from "../../src/libs/display";
 import { updateState } from "../../src/yxc/state";
-import { fakeKey, lastTitle } from "../helpers";
+import { fakeKey, lastState, lastTitle } from "../helpers";
 
 describe("show", () => {
   it("draws the title right away and again when the topic changes", () => {
@@ -49,6 +49,38 @@ describe("show", () => {
     updateState("main", { volume: 99 });
 
     expect(key.action.setTitle).not.toHaveBeenCalled();
+  });
+});
+
+describe("show with isOn", () => {
+  it("shows the on or off image and follows changes", () => {
+    const key = fakeKey({}, "state-1");
+    updateState("zone2", { mute: true });
+
+    show("zone2", () => "", (s) => s.mute)(key.action.id, key.action);
+    expect(lastState(key)).toBe(1);
+
+    updateState("zone2", { mute: false });
+    expect(lastState(key)).toBe(0);
+  });
+
+  it("keeps the current image while the state is unknown", () => {
+    const key = fakeKey({}, "state-2");
+
+    show("zone4", () => "", (s) => s.direct)(key.action.id, key.action);
+
+    expect(key.action.setState).not.toHaveBeenCalled();
+  });
+
+  it("sets only the title on targets without states (dials)", () => {
+    const key = fakeKey({}, "state-3");
+    const { setState: _unused, ...dial } = key.action;
+    updateState("main", { mute: true });
+
+    show("main", () => "Mute", (s) => s.mute)(dial.id, dial);
+
+    expect(lastTitle(key)).toBe("Mute");
+    expect(key.action.setState).not.toHaveBeenCalled();
   });
 });
 

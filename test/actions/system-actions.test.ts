@@ -10,6 +10,7 @@ import {
   deviceOffline,
   fakeKey,
   features,
+  lastState,
   lastTitle,
   mockDevice,
   press,
@@ -88,6 +89,15 @@ describe("SystemSettingAction", () => {
   it("shows the setting's state", () => {
     updateState("system", { hdmi_out_1: true });
     expect(titleOf(new SystemSettingAction(), { setting: "hdmi_out_1" })).toBe("HDMI OUT 1\nON");
+  });
+
+  it("shows the setting's on / off image", () => {
+    updateState("system", { speaker_b: false });
+    const key = fakeKey({ setting: "speaker_b" }, "system-image");
+
+    new SystemSettingAction().onWillAppear(key as never);
+
+    expect(lastState(key)).toBe(0);
   });
 });
 

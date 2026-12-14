@@ -2,7 +2,8 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { VolumeAction, ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
-import { onOff, Render } from "../libs/display";
+import { IsOn, onOff, Render } from "../libs/display";
+import type { ZoneState } from "../yxc/state";
 import { sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
 
@@ -42,6 +43,11 @@ export class SetVolumeAction extends ZoneAction<VolumeActionParams> {
 export class SetMuteAction extends ZoneAction<MuteActionParams> {
   protected override render(): Render {
     return (state) => `Mute\n${onOff(state.mute)}`;
+  }
+
+  /** The "on" image means muted. */
+  protected override isOn(): IsOn<ZoneState> {
+    return (state) => state.mute;
   }
 
   protected override datasources() {
