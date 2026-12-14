@@ -1,11 +1,11 @@
+import type { Config } from "jest";
+
 /**
  * Tests run as CommonJS compiled by SWC (types are not checked here; run
  * `npm run typecheck` for that). `@elgato/streamdeck` is replaced by
  * test/__mocks__/@elgato/streamdeck.ts, so no Stream Deck is needed.
- *
- * @type {import("jest").Config}
  */
-export default {
+const config: Config = {
   testEnvironment: "node",
   roots: ["<rootDir>/test"],
   testMatch: ["**/*.test.ts"],
@@ -26,3 +26,5 @@ export default {
   clearMocks: true,
   collectCoverageFrom: ["src/**/*.ts", "!src/types/**", "!src/plugin.ts"],
 };
+
+export default config;

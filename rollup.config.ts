@@ -5,6 +5,7 @@ import typescript from "@rollup/plugin-typescript";
 import path from "node:path";
 import url from "node:url";
 import fs from "node:fs";
+import type { RollupOptions } from "rollup";
 
 const isWatching = !!process.env.ROLLUP_WATCH;
 const sdPlugin = "xyz.emradc.yamaha-extended-control.sdPlugin";
@@ -12,19 +13,16 @@ const sdPlugin = "xyz.emradc.yamaha-extended-control.sdPlugin";
 /** Property Inspector sources. Files starting with "_" are partials, not pages. */
 const uiDir = "src/ui";
 
-const pageNames = () =>
+const pageNames = (): string[] =>
   fs.readdirSync(uiDir).filter((name) => name.endsWith(".html") && !name.startsWith("_"));
 
 /** Replaces each `<!-- @include _name.html -->` line with that partial from `uiDir`. */
-const expandIncludes = (html) =>
-  html.replace(/^[ \t]*<!-- @include (_[\w-]+\.html) -->\n/gm, (_line, name) =>
+const expandIncludes = (html: string): string =>
+  html.replace(/^[ \t]*<!-- @include (_[\w-]+\.html) -->\n/gm, (_line, name: string) =>
     fs.readFileSync(path.join(uiDir, name), "utf8"),
   );
 
-/**
- * @type {import('rollup').RollupOptions[]}
- */
-const config = [
+const config: RollupOptions[] = [
   {
     input: "src/plugin.ts",
     output: {
