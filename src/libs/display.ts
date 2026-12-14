@@ -65,10 +65,13 @@ export const unbindDisplay = (id: string): void => {
   bindings.delete(id);
 };
 
-/** Redraws the keys that show the state of `changed`. */
+/**
+ * Redraws the keys that show the state of `changed`. Names (e.g. of sound
+ * programs) can appear on any key, so a change to them redraws every key.
+ */
 const redraw = (changed: Topic): void => {
   for (const binding of bindings.values()) {
-    if (binding.topic === changed) binding.draw();
+    if (binding.topic === changed || changed === "names") binding.draw();
   }
 };
 

@@ -111,6 +111,23 @@ describe("key titles", () => {
   });
 });
 
+describe("sound program titles", () => {
+  it("shows the sound program's name, and follows name changes", () => {
+    updateState("zone3", { sound_program: "munich" });
+    updateState("names", { sound_program: { munich: "Hall_in_Munich" } });
+    const key = fakeKey({ zone: "zone3" });
+
+    new SetSoundProgramAction().onWillAppear(key as never);
+    expect(lastTitle(key)).toBe("Sound\nHall_in_Munich");
+
+    updateState("names", { sound_program: { munich: "Munich" } });
+    expect(lastTitle(key)).toBe("Sound\nMunich");
+
+    updateState("zone3", { sound_program: "straight" });
+    expect(lastTitle(key)).toBe("Sound\nstraight");
+  });
+});
+
 describe("on / off images", () => {
   it.each([
     ["Power on", new SetPowerAction(), { power: "on" }, 1],
@@ -202,7 +219,52 @@ describe("Property Inspector lists", () => {
     });
 
     expect(items).toEqual([{ label: "Straight", value: "straight" }]);
-    expect(device.paths()).toEqual(["/v1/zone2/getSoundProgramList"]);
+    expect(device.paths()).toEqual(
+      expect.arrayContaining(["/v1/zone2/getSoundProgramList", "/v1/system/getNameText"]),
+    );
+  });
+
+  it("labels zones, inputs and sound programs with the names set on the device", async () => {
+    mockDevice({
+      "/v1/system/getFeatures": features(),
+      "/v1/system/getNameText": {
+        response_code: 0,
+        zone_list: [{ id: "main", text: "Living Room" }],
+        input_list: [{ id: "hdmi1", text: "BD Player" }, { id: "cd", text: "" }],
+        sound_program_list: [{ id: "munich", text: "Hall_in_Munich" }],
+      },
+      "/v1/main/getSoundProgramList": {
+        response_code: 0,
+        sound_program_list: ["munich", "straight"],
+      },
+    });
+
+    expect(await askItems(new SetPowerAction(), "getZones")).toEqual([
+      { label: "Living Room", value: "main" },
+      { label: "Zone2", value: "zone2" },
+    ]);
+    expect(await askItems(new SetInputAction(), "getInputs")).toEqual([
+      { label: "BD Player", value: "hdmi1" },
+      { label: "NetRadio", value: "net_radio" },
+      { label: "Cd", value: "cd" },
+    ]);
+    expect(await askItems(new SetSoundProgramAction(), "getSoundPrograms", { zone: "main" })).toEqual([
+      { label: "Hall_in_Munich", value: "munich" },
+      { label: "Straight", value: "straight" },
+    ]);
+  });
+
+  it("falls back to ids when the device does not return names", async () => {
+    mockDevice({
+      "/v1/system/getFeatures": features(),
+      "/v1/system/getNameText": { response_code: 3 },
+    });
+    updateState("names", { zone: {}, input: {}, sound_program: {} });
+
+    expect(await askItems(new SetPowerAction(), "getZones")).toEqual([
+      { label: "Main", value: "main" },
+      { label: "Zone2", value: "zone2" },
+    ]);
   });
 
   it("lists scenes for the key's zone", async () => {

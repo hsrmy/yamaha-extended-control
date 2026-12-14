@@ -1,11 +1,11 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
-import { toItems } from "../libs/common";
+import { toNamedItems } from "../libs/common";
 import type { Render } from "../libs/display";
 import { getInputIds } from "../yxc/client";
 import { CommandParams, sendYxcCommand } from "../yxc/command";
-import { ZoneAction, zoneOf } from "./base";
+import { currentNames, ZoneAction, zoneOf } from "./base";
 
 type InputActionParams = {
   zone: ZoneId;
@@ -22,7 +22,10 @@ export class SetInputAction extends ZoneAction<InputActionParams> {
   }
 
   protected override datasources() {
-    return { getInputs: async () => toItems(await getInputIds()) };
+    return {
+      // Labelled with the names set on the device, e.g. "BD Player".
+      getInputs: async () => toNamedItems(await getInputIds(), (await currentNames()).input),
+    };
   }
 
   override async onKeyDown(ev: KeyDownEvent<InputActionParams>): Promise<void> {

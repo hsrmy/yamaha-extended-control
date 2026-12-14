@@ -33,7 +33,7 @@ A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha 
 
 All actions support multi-zone devices (main, zone2, zone3, …).
 
-Keys show the current state of the device (power, volume, input, playback status, tuner station, and so on). Power, Mute, Zone Feature, and System Setting keys also switch between a bright "on" image and a dim "off" image; you can replace either image per state in Stream Deck. The plugin listens for YXC event notifications on UDP port **41100**, so the device must be able to send packets to your computer on that port.
+Keys show the current state of the device (power, volume, input, playback status, tuner station, and so on). Power, Mute, Zone Feature, and System Setting keys also switch between a bright "on" image and a dim "off" image; you can replace either image per state in Stream Deck. Zone, input, and sound program choices in the settings, and the Sound Program key, use the names set on the device (e.g. "Living Room", "BD Player"). The plugin listens for YXC event notifications on UDP port **41100**, so the device must be able to send packets to your computer on that port.
 
 ## Requirements
 

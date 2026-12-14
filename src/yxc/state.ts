@@ -29,17 +29,25 @@ export type PresetState = {
   tuner?: Partial<Record<string, TunerPresetItem[]>>;
 };
 
-/** The state kept for each zone, each playback source, the system and the presets. */
+/** Names set on the device (getNameText), by id, e.g. `input.hdmi1` → "BD Player". */
+export type NameState = {
+  zone?: Partial<Record<string, string>>;
+  input?: Partial<Record<string, string>>;
+  sound_program?: Partial<Record<string, string>>;
+};
+
+/** The state kept for each zone, each playback source, the system, the presets and the names. */
 export type TopicState = { [Z in ZoneId]: ZoneState } & {
   netusb: NetusbState;
   tuner: TunerState;
   cd: CdState;
   system: SystemState;
   presets: PresetState;
+  names: NameState;
 };
 
-/** A zone, a playback source, the system or the presets, whose state is tracked. */
-export type Topic = ZoneId | SourceId | "system" | "presets";
+/** A zone, a playback source, the system, the presets or the names, whose state is tracked. */
+export type Topic = ZoneId | SourceId | "system" | "presets" | "names";
 
 type Listener = (topic: Topic) => void;
 

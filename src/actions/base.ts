@@ -9,9 +9,11 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 
 import type { Item } from "../types/sdpi";
 import type { ZoneId } from "../types/yxc";
-import { eventOf, toItems } from "../libs/common";
+import { eventOf, toNamedItems } from "../libs/common";
 import { Binder, IsOn, Render, show, unbindDisplay } from "../libs/display";
 import { getZoneIds } from "../yxc/client";
+import { refreshNames } from "../yxc/events";
+import { getState } from "../yxc/state";
 import type { ZoneState } from "../yxc/state";
 
 /** Settings shared by zone actions: the zone the key controls. */
@@ -23,7 +25,15 @@ export type Datasource<T> = (settings: Partial<T>) => Item[] | Promise<Item[]>;
 /** The zone a key controls; "main" until one is chosen. */
 export const zoneOf = (settings?: { zone?: ZoneId }): ZoneId => settings?.zone ?? "main";
 
-const zoneItems = async (): Promise<Item[]> => toItems(await getZoneIds());
+/**
+ * The names set on the device, loaded now so lists show the current ones;
+ * the last known names if they cannot be loaded.
+ */
+export const currentNames = () => refreshNames().catch(() => getState("names"));
+
+/** Zones labelled with their room names, e.g. "Living Room". */
+const zoneItems = async (): Promise<Item[]> =>
+  toNamedItems(await getZoneIds(), (await currentNames()).zone);
 
 /**
  * Base for all actions.

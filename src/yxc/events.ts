@@ -4,7 +4,9 @@ import streamDeck from "@elgato/streamdeck";
 import type {
   BaseResponse,
   EventData,
+  GetNameTextResponse,
   GetNetusbPresetInfoResponse,
+  NameTextItem,
   GetTunerPresetInfoResponse,
   SourceId,
   TunerPresetItem,
@@ -13,6 +15,7 @@ import type {
 import { EVENT_PORT, getSourceIds, getTunerPresetBands, getZoneIds, yxcGet } from "./client";
 import {
   getState,
+  NameState,
   PresetState,
   SystemState,
   Topic,
@@ -104,6 +107,26 @@ export const refreshPresets = async (source: PresetSource): Promise<PresetState>
   return getState("presets");
 };
 
+const byId = (items: NameTextItem[] | undefined): Partial<Record<string, string>> =>
+  Object.fromEntries((items ?? []).map((item) => [item.id, item.text]));
+
+/** Fetches the zone, input and sound program names set on the device, and returns them. */
+export const refreshNames = async (): Promise<NameState> => {
+  const path = "/v1/system/getNameText";
+  const res = await yxcGet<GetNameTextResponse>(path);
+
+  if (res.response_code === 0) {
+    updateState("names", {
+      zone: byId(res.zone_list),
+      input: byId(res.input_list),
+      sound_program: byId(res.sound_program_list),
+    });
+  } else {
+    streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
+  }
+  return getState("names");
+};
+
 const logged =
   (label: string, context: Record<string, unknown>) =>
   (error: unknown): void => {
@@ -116,6 +139,7 @@ const refreshAll = async (): Promise<void> => {
 
   await Promise.all([
     refreshSystem().catch(logged("refresh failed", { topic: "system" })),
+    refreshNames().catch(logged("refresh failed", { topic: "names" })),
     ...zones.map((zone) => refreshZone(zone).catch(logged("refresh failed", { zone }))),
     ...sources.map((source) =>
       refreshSource(source).catch(logged("refresh failed", { source })),
@@ -149,6 +173,9 @@ const handleZoneEvents = (data: EventData): void => {
 const handleSystemEvents = (data: EventData): void => {
   if (data.system?.func_status_updated) {
     refreshSystem().catch(logged("refresh after event failed", { topic: "system" }));
+  }
+  if (data.system?.name_text_updated) {
+    refreshNames().catch(logged("refresh after event failed", { topic: "names" }));
   }
 };
 

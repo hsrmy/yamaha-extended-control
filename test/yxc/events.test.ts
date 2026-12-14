@@ -42,6 +42,11 @@ const DEVICE = {
     response_code: 0,
     preset_info: [{ input: "net_radio", text: "Jazz FM" }],
   },
+  "/v1/system/getNameText": {
+    response_code: 0,
+    zone_list: [{ id: "main", text: "Living Room" }],
+    input_list: [{ id: "hdmi1", text: "BD Player" }],
+  },
 };
 
 // startSync keeps a socket and a timer for the whole run, so it is tested
@@ -66,6 +71,11 @@ describe("startSync", () => {
     );
     expect(device.paths()).not.toContain("/v1/tuner/getPlayInfo");
     expect(state.getState("presets").netusb).toEqual([{ input: "net_radio", text: "Jazz FM" }]);
+    expect(state.getState("names")).toEqual({
+      zone: { main: "Living Room" },
+      input: { hdmi1: "BD Player" },
+      sound_program: {},
+    });
     expect(state.getState("main")).toMatchObject({ power: "on", volume: 40 });
     expect(state.getState("netusb")).toMatchObject({ playback: "play" });
     expect(state.getState("system")).toMatchObject({ speaker_a: true, dimmer: 2 });
@@ -245,10 +255,25 @@ describe("system events", () => {
   it("ignores other system events", async () => {
     const device = mockDevice();
 
-    receive({ system: { name_text_updated: true } });
+    receive({ system: { location_info_updated: true } });
     await flush();
 
     expect(device.requests).toHaveLength(0);
+  });
+
+  it("fetches the names when the system reports name_text_updated", async () => {
+    const device = mockDevice({
+      "/v1/system/getNameText": {
+        response_code: 0,
+        input_list: [{ id: "hdmi2", text: "Game" }],
+      },
+    });
+
+    receive({ system: { name_text_updated: true } });
+    await flush();
+
+    expect(device.paths()).toEqual(["/v1/system/getNameText"]);
+    expect(state.getState("names").input).toEqual({ hdmi2: "Game" });
   });
 });
 

@@ -6,6 +6,15 @@ export const toPascalCase = (str: string): string =>
     .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
     .join("");
 
+/**
+ * Turns ids into dropdown items labelled with the names set on the device,
+ * e.g. "hdmi1" → "BD Player". Ids without a name get the PascalCase label.
+ */
+export const toNamedItems = (
+  ids: readonly string[],
+  names: Partial<Record<string, string>> = {},
+): Item[] => toItems(ids, (id) => names[id] || toPascalCase(id));
+
 /** A tuner frequency (in kHz, as the device reports it), e.g. "FM 87.50" or "AM 594". */
 export const frequencyLabel = (band: "am" | "fm", kHz: number): string =>
   band === "fm" ? `FM ${(kHz / 1000).toFixed(2)}` : `AM ${kHz}`;
