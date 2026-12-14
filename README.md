@@ -43,14 +43,17 @@ Keys show the current state of the device (power, volume, input, playback status
 
 ## Installation
 
+Download `xyz.emradc.yamaha-extended-control.streamDeckPlugin` from the latest [GitHub release](https://github.com/hsrmy/yamaha-extended-control/releases/latest) and double-click it — Stream Deck software will install it automatically.
+
+To build it from source instead:
+
 ```bash
 git clone https://github.com/hsrmy/yamaha-extended-control.git
 cd yamaha-extended-control
 npm install
 npm run build
+npm run package   # creates dist/xyz.emradc.yamaha-extended-control.streamDeckPlugin
 ```
-
-Then double-click the generated `.streamDeckPlugin` file — Stream Deck software will install it automatically.
 
 ## Configuration
 
@@ -101,6 +104,20 @@ npm run typecheck       # Type-check the sources and the tests
 The tests run without a Stream Deck or an amplifier: `@elgato/streamdeck` is replaced by `test/__mocks__/`, and `fetch` and the UDP socket are replaced by fakes. Jest compiles the tests with SWC and does not check types, so run `npm run typecheck` too.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the type check, the tests, the build, and `streamdeck validate` on every push to `main` and on every pull request. It also fails if the built Property Inspector pages in `xyz.emradc.yamaha-extended-control.sdPlugin/ui/` are not committed after a change in `src/ui/`.
+
+Dependabot (`.github/dependabot.yml`) checks npm packages and the GitHub Actions versions every week and opens pull requests, which CI then tests. npm minor and patch updates come together in one pull request.
+
+### Release
+
+1. Update `Version` in `xyz.emradc.yamaha-extended-control.sdPlugin/manifest.json` (e.g. `0.6.0.0`) and merge it into `main`.
+2. Tag that commit with `v` and the same version, and push the tag:
+
+   ```bash
+   git tag v0.6.0.0
+   git push origin v0.6.0.0
+   ```
+
+GitHub Actions (`.github/workflows/release.yml`) then runs the checks, packages the plugin, and publishes a GitHub release with the `.streamDeckPlugin` file attached. It stops if the tag does not match the manifest version.
 
 ## Project Structure
 

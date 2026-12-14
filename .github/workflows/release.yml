@@ -1,0 +1,53 @@
+name: Release
+
+# Pushing a tag such as v0.5.0.0 builds the plugin and publishes it as a
+# GitHub release with the .streamDeckPlugin file attached.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check the tag matches the plugin version
+        run: |
+          version="$(node -p 'JSON.parse(require("fs").readFileSync("xyz.emradc.yamaha-extended-control.sdPlugin/manifest.json", "utf8")).Version')"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the manifest version $version"
+            exit 1
+          fi
+
+      - name: Type-check sources and tests
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Package
+        run: npm run package
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          dist/xyz.emradc.yamaha-extended-control.streamDeckPlugin
+          --title "$GITHUB_REF_NAME"
+          --generate-notes
+          --verify-tag
