@@ -83,6 +83,16 @@ npm run watch
 
 Rollup が `src/` 以下の TypeScript をコンパイルし、`xyz.emradc.yamaha-extended-control.sdPlugin/bin/` へ出力します。
 
+### テスト
+
+```bash
+npm test                # Jest のテストを実行
+npm run test:coverage   # カバレッジレポート付きで実行（coverage/ に出力）
+npm run typecheck       # ソースとテストの型チェック
+```
+
+テストは Stream Deck やアンプがなくても動きます。`@elgato/streamdeck` は `test/__mocks__/` のモックに置き換わり、`fetch` と UDP ソケットも偽物に差し替えています。Jest は SWC でテストを変換するだけで型はチェックしないので、`npm run typecheck` も合わせて実行してください。
+
 ## プロジェクト構成
 
 ```

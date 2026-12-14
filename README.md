@@ -83,6 +83,16 @@ npm run watch
 
 Rollup compiles TypeScript sources under `src/` and outputs to `xyz.emradc.yamaha-extended-control.sdPlugin/bin/`.
 
+### Test
+
+```bash
+npm test                # Run the Jest tests
+npm run test:coverage   # Run the tests with a coverage report (coverage/)
+npm run typecheck       # Type-check the sources and the tests
+```
+
+The tests run without a Stream Deck or an amplifier: `@elgato/streamdeck` is replaced by `test/__mocks__/`, and `fetch` and the UDP socket are replaced by fakes. Jest compiles the tests with SWC and does not check types, so run `npm run typecheck` too.
+
 ## Project Structure
 
 ```

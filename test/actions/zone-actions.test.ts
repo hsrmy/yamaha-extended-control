@@ -1,0 +1,153 @@
+import { describe, expect, it } from "@jest/globals";
+
+import { SetPowerAction } from "../../src/actions/power";
+import { SetMuteAction, SetVolumeAction } from "../../src/actions/volume";
+import { SetInputAction } from "../../src/actions/input";
+import { SetSleepAction } from "../../src/actions/sleep";
+import { SetSoundProgramAction } from "../../src/actions/sound-program";
+import { RecallSceneAction } from "../../src/actions/scene";
+import { SoundModeAction } from "../../src/actions/sound-mode";
+import { updateState } from "../../src/yxc/state";
+import { askItems, fakeKey, features, lastTitle, mockDevice, press } from "../helpers";
+
+describe("key presses send the expected request", () => {
+  it.each([
+    ["Power on", new SetPowerAction(), { zone: "main", action: "on" }, "/v1/main/setPower?power=on"],
+    ["Power toggle", new SetPowerAction(), { zone: "zone2", action: "toggle" }, "/v1/zone2/setPower?power=toggle"],
+    ["Power default", new SetPowerAction(), {}, "/v1/main/setPower?power=on"],
+    ["Volume down", new SetVolumeAction(), { zone: "main", action: "down" }, "/v1/main/setVolume?volume=down"],
+    ["Volume default", new SetVolumeAction(), {}, "/v1/main/setVolume?volume=up"],
+    ["Mute off (from PI string)", new SetMuteAction(), { zone: "main", action: "false" }, "/v1/main/setMute?enable=false"],
+    ["Mute default", new SetMuteAction(), {}, "/v1/main/setMute?enable=true"],
+    ["Input", new SetInputAction(), { zone: "zone3", input: "hdmi2" }, "/v1/zone3/setInput?input=hdmi2"],
+    ["Sleep", new SetSleepAction(), { zone: "main", sleep: "90" }, "/v1/main/setSleep?sleep=90"],
+    ["Sleep default (off)", new SetSleepAction(), {}, "/v1/main/setSleep?sleep=0"],
+    ["Sound program (encoded)", new SetSoundProgramAction(), { zone: "main", program: "7ch stereo" }, "/v1/main/setSoundProgram?program=7ch%20stereo"],
+    ["Scene", new RecallSceneAction(), { zone: "zone2", scene: "3" }, "/v1/zone2/recallScene?num=3"],
+    ["Tone control mode", new SoundModeAction(), { zone: "main", target: "tone_control", mode: "bypass" }, "/v1/main/setToneControl?mode=bypass"],
+    ["Equalizer mode", new SoundModeAction(), { zone: "main", target: "equalizer", mode: "preset_flat" }, "/v1/main/setEqualizer?mode=preset_flat"],
+  ])("%s", async (_name, action, settings, expected) => {
+    const device = mockDevice();
+
+    const key = await press(action, settings);
+
+    expect(device.paths()).toEqual([expected]);
+    expect(key.action.showOk).toHaveBeenCalled();
+  });
+});
+
+describe("keys that are not set up yet show an alert without a request", () => {
+  it.each([
+    ["Sound program", new SetSoundProgramAction(), { zone: "main" }],
+    ["Scene", new RecallSceneAction(), { zone: "main" }],
+    ["Sound mode", new SoundModeAction(), { zone: "main", target: "equalizer" }],
+  ])("%s", async (_name, action, settings) => {
+    const device = mockDevice();
+
+    const key = await press(action, settings);
+
+    expect(device.requests).toHaveLength(0);
+    expect(key.action.showAlert).toHaveBeenCalled();
+  });
+});
+
+describe("key titles", () => {
+  it.each([
+    ["Power", new SetPowerAction(), {}, { power: "standby" }, "Power\nstandby"],
+    ["Mute", new SetMuteAction(), {}, { mute: true }, "Mute\nON"],
+    ["Input name", new SetInputAction(), {}, { input: "hdmi1", input_text: "Blu-ray" }, "Input\nBlu-ray"],
+    ["Sleep", new SetSleepAction(), {}, { sleep: 60 }, "Sleep\n60 min"],
+    ["Sleep off", new SetSleepAction(), {}, { sleep: 0 }, "Sleep\nOff"],
+    ["Sound program", new SetSoundProgramAction(), {}, { sound_program: "straight" }, "Sound\nstraight"],
+    ["Equalizer mode", new SoundModeAction(), { target: "equalizer" }, { equalizer: { mode: "auto" } }, "Equalizer\nauto"],
+  ] as const)("%s", (_name, action, settings, zoneState, expected) => {
+    // A zone of its own per case, so earlier cases do not leak into the title.
+    updateState("zone4", { input_text: undefined, ...zoneState });
+    const key = fakeKey({ zone: "zone4", ...settings }, `title-${_name}`);
+
+    action.onWillAppear(key as never);
+
+    expect(lastTitle(key)).toBe(expected);
+    action.onWillDisappear(key as never);
+  });
+
+  it("shows '-' before the state is known", () => {
+    const action = new SetPowerAction();
+    const key = fakeKey({ zone: "zone3" }, "title-unknown");
+
+    action.onWillAppear(key as never);
+
+    expect(lastTitle(key)).toBe("Power\n-");
+  });
+});
+
+describe("Property Inspector lists", () => {
+  it("lists power, volume, mute and sleep choices", async () => {
+    expect(await askItems(new SetPowerAction(), "getActions")).toEqual([
+      { label: "On", value: "on" },
+      { label: "Standby", value: "standby" },
+      { label: "Toggle", value: "toggle" },
+    ]);
+    expect(await askItems(new SetMuteAction(), "getMuteActions")).toEqual([
+      { label: "True", value: "true" },
+      { label: "False", value: "false" },
+    ]);
+    expect(await askItems(new SetSleepAction(), "getSleepValues")).toEqual([
+      { label: "Off", value: "0" },
+      { label: "30 min", value: "30" },
+      { label: "60 min", value: "60" },
+      { label: "90 min", value: "90" },
+      { label: "120 min", value: "120" },
+    ]);
+  });
+
+  it("lists the device's inputs", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+
+    expect(await askItems(new SetInputAction(), "getInputs")).toEqual([
+      { label: "Hdmi1", value: "hdmi1" },
+      { label: "NetRadio", value: "net_radio" },
+      { label: "Cd", value: "cd" },
+    ]);
+  });
+
+  it("lists sound programs for the key's zone", async () => {
+    const device = mockDevice({
+      "/v1/zone2/getSoundProgramList": { response_code: 0, sound_program_list: ["straight"] },
+    });
+
+    const items = await askItems(new SetSoundProgramAction(), "getSoundPrograms", {
+      zone: "zone2",
+    });
+
+    expect(items).toEqual([{ label: "Straight", value: "straight" }]);
+    expect(device.paths()).toEqual(["/v1/zone2/getSoundProgramList"]);
+  });
+
+  it("lists scenes for the key's zone", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+
+    expect(await askItems(new RecallSceneAction(), "getScenes", { zone: "main" })).toEqual([
+      { label: "Scene 1", value: "1" },
+      { label: "Scene 2", value: "2" },
+      { label: "Scene 3", value: "3" },
+      { label: "Scene 4", value: "4" },
+    ]);
+  });
+
+  it("lists the zone's modes, or only manual when the device lists none", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+    const action = new SoundModeAction();
+
+    expect(
+      await askItems(action, "getSoundModes", { zone: "main", target: "tone_control" }),
+    ).toEqual([
+      { label: "Manual", value: "manual" },
+      { label: "Auto", value: "auto" },
+      { label: "Bypass", value: "bypass" },
+    ]);
+    expect(await askItems(action, "getSoundModes", { zone: "main", target: "equalizer" })).toEqual(
+      [{ label: "Manual", value: "manual" }],
+    );
+  });
+});
