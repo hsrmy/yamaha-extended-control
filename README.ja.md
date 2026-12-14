@@ -43,14 +43,17 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 
 ## インストール
 
+[GitHub の最新リリース](https://github.com/hsrmy/yamaha-extended-control/releases/latest)から `xyz.emradc.yamaha-extended-control.streamDeckPlugin` をダウンロードし、ダブルクリックしてください。Stream Deck ソフトウェアが自動的にインストールします。
+
+ソースからビルドする場合:
+
 ```bash
 git clone https://github.com/hsrmy/yamaha-extended-control.git
 cd yamaha-extended-control
 npm install
 npm run build
+npm run package   # dist/xyz.emradc.yamaha-extended-control.streamDeckPlugin を作成
 ```
-
-生成された `.streamDeckPlugin` ファイルをダブルクリックすると、Stream Deck ソフトウェアが自動的にインストールします。
 
 ## 設定
 
@@ -101,6 +104,20 @@ npm run typecheck       # ソースとテストの型チェック
 テストは Stream Deck やアンプがなくても動きます。`@elgato/streamdeck` は `test/__mocks__/` のモックに置き換わり、`fetch` と UDP ソケットも偽物に差し替えています。Jest は SWC でテストを変換するだけで型はチェックしないので、`npm run typecheck` も合わせて実行してください。
 
 `main` への push とプルリクエストのたびに、GitHub Actions（`.github/workflows/ci.yml`）が型チェック、テスト、ビルド、`streamdeck validate` を実行します。`src/ui/` を変更したのに、生成した `xyz.emradc.yamaha-extended-control.sdPlugin/ui/` のページをコミットし忘れた場合も失敗します。
+
+Dependabot（`.github/dependabot.yml`）が毎週、npm パッケージと GitHub Actions のバージョンを確認し、更新があればプルリクエストを作ります。そのプルリクエストは CI がテストします。npm のマイナー・パッチ更新は、1つのプルリクエストにまとめられます。
+
+### リリース
+
+1. `xyz.emradc.yamaha-extended-control.sdPlugin/manifest.json` の `Version` を上げ（例: `0.6.0.0`）、`main` にマージします。
+2. そのコミットに `v` + 同じバージョンのタグを付けて push します。
+
+   ```bash
+   git tag v0.6.0.0
+   git push origin v0.6.0.0
+   ```
+
+すると GitHub Actions（`.github/workflows/release.yml`）がチェックを実行し、プラグインをパッケージにして、`.streamDeckPlugin` を添付した GitHub リリースを公開します。タグとマニフェストのバージョンが一致しない場合は、そこで止まります。
 
 ## プロジェクト構成
 

@@ -224,3 +224,5 @@ $RECYCLE.BIN/
 # Stream Deck files
 *.sdPlugin/bin
 *.sdPlugin/logs
+# Packaged plugin (published as a GitHub release asset)
+*.streamDeckPlugin
