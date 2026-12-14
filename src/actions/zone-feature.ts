@@ -2,7 +2,8 @@ import streamDeck, { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
-import { onOff, Render } from "../libs/display";
+import { IsOn, onOff, Render } from "../libs/display";
+import type { ZoneState } from "../yxc/state";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import { ZoneAction, zoneOf } from "./base";
@@ -53,6 +54,11 @@ export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
   protected override render(settings: Partial<ZoneFeatureParams>): Render {
     const feature = featureOf(settings);
     return (state) => `${FEATURES[feature].label}\n${onOff(state[feature])}`;
+  }
+
+  protected override isOn(settings: Partial<ZoneFeatureParams>): IsOn<ZoneState> {
+    const feature = featureOf(settings);
+    return (state) => state[feature];
   }
 
   protected override datasources() {

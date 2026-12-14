@@ -5,9 +5,17 @@ import { getState, onStateChange, Topic, TopicState, ZoneState } from "../yxc/st
 /** Builds a key title from a zone's state. */
 export type Render = (state: ZoneState) => string;
 
-/** The part of a key action that status display needs. */
+/** Tells whether a state is "on", or undefined when it is not known yet. */
+export type IsOn<S> = (state: S) => boolean | undefined;
+
+/**
+ * The part of a key action that status display needs. `setState` switches
+ * between the action's two images (0 = off, 1 = on); keys have it, dials
+ * do not.
+ */
 export type TitleTarget = {
   setTitle: (title: string) => Promise<void>;
+  setState?: (state: 0 | 1) => Promise<void>;
 };
 
 /** Shows some state on the key `id`; see {@link show}. */
@@ -20,18 +28,34 @@ type Binding = {
 
 const bindings = new Map<string, Binding>();
 
+const logError =
+  (label: string) =>
+  (error: unknown): void => {
+    streamDeck.logger.error(label, error);
+  };
+
 /**
- * Describes a key title built from the state of `topic` (a zone or a
- * playback source). The returned binder shows it on a key and keeps it
+ * Describes a key title built from the state of `topic` (a zone, a
+ * playback source or the system). With `isOn`, the key also shows its "on"
+ * or "off" image. The returned binder shows it on a key and keeps it
  * updated; binding the same key again replaces the previous binding.
  */
 export const show =
-  <K extends Topic>(topic: K, render: (state: TopicState[K]) => string): Binder =>
+  <K extends Topic>(
+    topic: K,
+    render: (state: TopicState[K]) => string,
+    isOn?: IsOn<TopicState[K]>,
+  ): Binder =>
   (id, target) => {
     const draw = (): void => {
-      target
-        .setTitle(render(getState(topic)))
-        .catch((error) => streamDeck.logger.error("setTitle failed", error));
+      const state = getState(topic);
+      target.setTitle(render(state)).catch(logError("setTitle failed"));
+
+      // Keep the current image until the state is known.
+      const on = isOn?.(state);
+      if (on !== undefined && target.setState) {
+        target.setState(on ? 1 : 0).catch(logError("setState failed"));
+      }
     };
     bindings.set(id, { topic, draw });
     draw();

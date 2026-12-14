@@ -10,8 +10,9 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 import type { Item } from "../types/sdpi";
 import type { ZoneId } from "../types/yxc";
 import { eventOf, toItems } from "../libs/common";
-import { Binder, Render, show, unbindDisplay } from "../libs/display";
+import { Binder, IsOn, Render, show, unbindDisplay } from "../libs/display";
 import { getZoneIds } from "../yxc/client";
+import type { ZoneState } from "../yxc/state";
 
 /** Settings shared by zone actions: the zone the key controls. */
 export type ZoneSettings = JsonObject & { zone: ZoneId };
@@ -86,13 +87,17 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
 
 /**
  * Base for actions that control one zone. Override `render` to show the
- * zone's state on the key.
+ * zone's state on the key, and `isOn` to also show its on / off image.
  */
 export abstract class ZoneAction<T extends ZoneSettings> extends DeviceAction<T> {
   /** Returns how to draw the key title from the zone state, for these settings. */
   protected render?(settings: Partial<T>): Render;
 
+  /** Returns whether the key shows its "on" image, for these settings. */
+  protected isOn?(settings: Partial<T>): IsOn<ZoneState>;
+
   protected override display(settings: Partial<T>): Binder | undefined {
-    return this.render ? show(zoneOf(settings), this.render(settings)) : undefined;
+    if (!this.render) return undefined;
+    return show(zoneOf(settings), this.render(settings), this.isOn?.(settings));
   }
 }

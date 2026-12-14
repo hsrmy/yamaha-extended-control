@@ -8,11 +8,16 @@
       "UUID": "xyz.emradc.yamaha-extended-control.power",
       "PropertyInspectorPath": "ui/power.html",
       "Icon": "imgs/actions/power",
+      "DisableAutomaticStates": true,
       "Tooltip": "Sends a power on command to the Yamaha device.",
       "Controllers": [
         "Keypad"
       ],
       "States": [
+        {
+          "Image": "imgs/actions/power-off",
+          "TitleAlignment": "bottom"
+        },
         {
           "Image": "imgs/actions/power",
           "TitleAlignment": "bottom"
@@ -40,11 +45,16 @@
       "UUID": "xyz.emradc.yamaha-extended-control.mute",
       "PropertyInspectorPath": "ui/mute.html",
       "Icon": "imgs/actions/mute",
+      "DisableAutomaticStates": true,
       "Tooltip": "Sends a mute command to the Yamaha device.",
       "Controllers": [
         "Keypad"
       ],
       "States": [
+        {
+          "Image": "imgs/actions/mute-off",
+          "TitleAlignment": "bottom"
+        },
         {
           "Image": "imgs/actions/mute",
           "TitleAlignment": "bottom"
@@ -72,11 +82,16 @@
       "UUID": "xyz.emradc.yamaha-extended-control.zone-feature",
       "PropertyInspectorPath": "ui/zone-feature.html",
       "Icon": "imgs/actions/zone-feature",
+      "DisableAutomaticStates": true,
       "Tooltip": "Turns a sound feature (Direct, Enhancer, etc.) on, off, or toggles it.",
       "Controllers": [
         "Keypad"
       ],
       "States": [
+        {
+          "Image": "imgs/actions/zone-feature-off",
+          "TitleAlignment": "bottom"
+        },
         {
           "Image": "imgs/actions/zone-feature",
           "TitleAlignment": "bottom"
@@ -248,11 +263,16 @@
       "UUID": "xyz.emradc.yamaha-extended-control.system-setting",
       "PropertyInspectorPath": "ui/system-setting.html",
       "Icon": "imgs/actions/system-setting",
+      "DisableAutomaticStates": true,
       "Tooltip": "Turns a device setting such as Speaker A/B or an HDMI output on or off.",
       "Controllers": [
         "Keypad"
       ],
       "States": [
+        {
+          "Image": "imgs/actions/system-setting-off",
+          "TitleAlignment": "bottom"
+        },
         {
           "Image": "imgs/actions/system-setting",
           "TitleAlignment": "bottom"
