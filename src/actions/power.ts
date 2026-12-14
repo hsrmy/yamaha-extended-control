@@ -1,13 +1,17 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
-import type { PowerAction } from "../types/yxc";
-import type { PowerActionParams } from "../types/actions";
+import type { PowerAction, ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import type { Render } from "../libs/display";
 import { sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
 
 const POWER_ACTIONS: PowerAction[] = ["on", "standby", "toggle"];
+
+type PowerActionParams = {
+  zone: ZoneId;
+  action: PowerAction;
+};
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.power" })
 export class SetPowerAction extends ZoneAction<PowerActionParams> {
@@ -23,8 +27,6 @@ export class SetPowerAction extends ZoneAction<PowerActionParams> {
     const zone = zoneOf(ev.payload.settings);
     const power = ev.payload.settings?.action ?? "on";
 
-    await sendYxcCommand(ev.action, "setPower", zone, `setPower?power=${power}`, {
-      action: power,
-    });
+    await sendYxcCommand(ev.action, zone, { name: "setPower", params: { power } });
   }
 }

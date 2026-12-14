@@ -31,8 +31,6 @@ export class SetSleepAction extends ZoneAction<SleepParams> {
     const zone = zoneOf(ev.payload.settings);
     const sleep = ev.payload.settings?.sleep ?? "0";
 
-    await sendYxcCommand(ev.action, "setSleep", zone, `setSleep?sleep=${sleep}`, {
-      sleep,
-    });
+    await sendYxcCommand(ev.action, zone, { name: "setSleep", params: { sleep } });
   }
 }

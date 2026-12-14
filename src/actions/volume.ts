@@ -1,7 +1,6 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
-import type { VolumeAction } from "../types/yxc";
-import type { MuteActionParams, VolumeActionParams } from "../types/actions";
+import type { VolumeAction, ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import { onOff, Render } from "../libs/display";
 import { sendYxcCommand } from "../yxc/command";
@@ -9,6 +8,17 @@ import { ZoneAction, zoneOf } from "./base";
 
 const VOLUME_ACTIONS: VolumeAction[] = ["up", "down"];
 const MUTE_ACTIONS = [true, false];
+
+type VolumeActionParams = {
+  zone: ZoneId;
+  action: VolumeAction;
+};
+
+type MuteActionParams = {
+  zone: ZoneId;
+  /** The Property Inspector stores the choice as a string. */
+  action: "true" | "false";
+};
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.volume" })
 export class SetVolumeAction extends ZoneAction<VolumeActionParams> {
@@ -24,9 +34,7 @@ export class SetVolumeAction extends ZoneAction<VolumeActionParams> {
     const zone = zoneOf(ev.payload.settings);
     const volume = ev.payload.settings?.action ?? "up";
 
-    await sendYxcCommand(ev.action, "setVolume", zone, `setVolume?volume=${volume}`, {
-      action: volume,
-    });
+    await sendYxcCommand(ev.action, zone, { name: "setVolume", params: { volume } });
   }
 }
 
@@ -42,11 +50,8 @@ export class SetMuteAction extends ZoneAction<MuteActionParams> {
 
   override async onKeyDown(ev: KeyDownEvent<MuteActionParams>): Promise<void> {
     const zone = zoneOf(ev.payload.settings);
-    // The Property Inspector stores "true" / "false" as strings.
-    const enable = String(ev.payload.settings?.action ?? true);
+    const enable = ev.payload.settings?.action ?? "true";
 
-    await sendYxcCommand(ev.action, "setMute", zone, `setMute?enable=${enable}`, {
-      action: enable,
-    });
+    await sendYxcCommand(ev.action, zone, { name: "setMute", params: { enable } });
   }
 }

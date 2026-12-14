@@ -4,7 +4,7 @@ import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import type { Render } from "../libs/display";
 import { getZoneFeatures } from "../yxc/client";
-import { CommandFeedback, sendYxcCommand } from "../yxc/command";
+import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import type { ZoneState } from "../yxc/state";
 import { ZoneAction, zoneOf } from "./base";
@@ -125,10 +125,7 @@ const adjust = async (
   const delta = direction === "up" ? range.step : -range.step;
   const value = Math.min(range.max, Math.max(range.min, current + delta));
 
-  await sendYxcCommand(feedback, def.endpoint, zone, `${def.endpoint}?${def.param}=${value}`, {
-    parameter,
-    value,
-  });
+  await sendYxcCommand(feedback, zone, { name: def.endpoint, params: { [def.param]: value } });
 };
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.sound-adjust" })
@@ -150,11 +147,8 @@ export class SoundAdjustAction extends ZoneAction<SoundAdjustParams> {
     const parameter = parameterOf(ev.payload.settings);
     const direction = ev.payload.settings?.direction ?? "up";
 
-    try {
-      await adjust(ev.action, zone, parameter, direction);
-    } catch (error) {
-      ev.action.showAlert();
-      streamDeck.logger.error("sound adjust failed", error);
-    }
+    await alertOnError(ev.action, "sound adjust failed", () =>
+      adjust(ev.action, zone, parameter, direction),
+    );
   }
 }

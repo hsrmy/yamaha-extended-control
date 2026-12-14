@@ -10,6 +10,9 @@ const KEEP_ALIVE_MS = 5 * 60 * 1000;
 
 const ZONE_IDS: ZoneId[] = ["main", "zone2", "zone3", "zone4"];
 
+/** Zone values that events carry themselves, so no request is needed. */
+const EVENT_FIELDS = ["power", "volume", "mute", "input"] as const;
+
 let socket: Socket | undefined;
 let keepAlive: ReturnType<typeof setInterval> | undefined;
 
@@ -64,11 +67,12 @@ const handleZoneEvents = (data: EventData): void => {
     const event = data[zone];
     if (!event) continue;
 
-    const patch: ZoneState = {};
-    if (event.power !== undefined) patch.power = event.power;
-    if (event.volume !== undefined) patch.volume = event.volume;
-    if (event.mute !== undefined) patch.mute = event.mute;
-    if (event.input !== undefined) patch.input = event.input;
+    const patch: ZoneState = Object.fromEntries(
+      EVENT_FIELDS.filter((field) => event[field] !== undefined).map((field) => [
+        field,
+        event[field],
+      ]),
+    );
     if (Object.keys(patch).length > 0) updateState(zone, patch);
 
     // Input names and other settings are not in the event itself, so pull them.

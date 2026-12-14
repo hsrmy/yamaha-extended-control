@@ -3,7 +3,7 @@ import streamDeck, { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import { onOff, Render } from "../libs/display";
-import { sendYxcCommand } from "../yxc/command";
+import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import { ZoneAction, zoneOf } from "./base";
 
@@ -32,6 +32,31 @@ const MODES: FeatureMode[] = ["on", "off", "toggle"];
 const featureOf = (settings?: Partial<ZoneFeatureParams>): FeatureId =>
   settings?.feature ?? "direct";
 
+/**
+ * Switches the feature on or off. A toggle reads the current value from
+ * the device first, so it is not based on stale state.
+ */
+const setFeature = async (
+  feedback: CommandFeedback,
+  zone: ZoneId,
+  feature: FeatureId,
+  mode: FeatureMode,
+): Promise<void> => {
+  let enable = mode === "on";
+
+  if (mode === "toggle") {
+    const current = (await refreshZone(zone))[feature];
+    if (current === undefined) {
+      streamDeck.logger.error("Feature state unavailable", { zone, feature });
+      feedback.showAlert();
+      return;
+    }
+    enable = !current;
+  }
+
+  await sendYxcCommand(feedback, zone, { name: FEATURES[feature].endpoint, params: { enable } });
+};
+
 @action({ UUID: "xyz.emradc.yamaha-extended-control.zone-feature" })
 export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
   protected override render(settings: Partial<ZoneFeatureParams>): Render {
@@ -50,30 +75,9 @@ export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
     const zone = zoneOf(ev.payload.settings);
     const feature = featureOf(ev.payload.settings);
     const mode = ev.payload.settings?.mode ?? "toggle";
-    const { endpoint } = FEATURES[feature];
 
-    try {
-      let enable: boolean;
-      if (mode === "toggle") {
-        // Read the current value from the device so a toggle is not based on stale state.
-        const current = (await refreshZone(zone))[feature];
-        if (current === undefined) {
-          streamDeck.logger.error("Feature state unavailable", { zone, feature });
-          ev.action.showAlert();
-          return;
-        }
-        enable = !current;
-      } else {
-        enable = mode === "on";
-      }
-
-      await sendYxcCommand(ev.action, endpoint, zone, `${endpoint}?enable=${enable}`, {
-        feature,
-        enable,
-      });
-    } catch (error) {
-      ev.action.showAlert();
-      streamDeck.logger.error("zone feature failed", error);
-    }
+    await alertOnError(ev.action, "zone feature failed", () =>
+      setFeature(ev.action, zone, feature, mode),
+    );
   }
 }

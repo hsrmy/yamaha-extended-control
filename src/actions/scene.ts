@@ -30,8 +30,6 @@ export class RecallSceneAction extends ZoneAction<SceneParams> {
       return;
     }
 
-    await sendYxcCommand(ev.action, "recallScene", zone, `recallScene?num=${scene}`, {
-      scene,
-    });
+    await sendYxcCommand(ev.action, zone, { name: "recallScene", params: { num: scene } });
   }
 }

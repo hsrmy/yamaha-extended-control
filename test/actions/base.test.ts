@@ -46,7 +46,8 @@ describe("DeviceAction display", () => {
     const key = fakeKey({ zone: "main" }, "base-3");
     appear(action, key);
 
-    action.onDidReceiveSettings({ action: key.action, payload: { settings: { zone: "zone3" } } } as never);
+    const changed = { action: key.action, payload: { settings: { zone: "zone3" } } };
+    action.onDidReceiveSettings(changed as never);
     updateState("zone3", { volume: 5 });
 
     expect(lastTitle(key)).toBe("Volume\n5");

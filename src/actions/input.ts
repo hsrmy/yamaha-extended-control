@@ -1,11 +1,16 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
-import type { InputActionParams } from "../types/actions";
+import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
 import type { Render } from "../libs/display";
 import { getInputIds } from "../yxc/client";
 import { sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
+
+type InputActionParams = {
+  zone: ZoneId;
+  input: string;
+};
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.input" })
 export class SetInputAction extends ZoneAction<InputActionParams> {
@@ -22,8 +27,6 @@ export class SetInputAction extends ZoneAction<InputActionParams> {
     const zone = zoneOf(ev.payload.settings);
     const input = ev.payload.settings?.input ?? "none";
 
-    await sendYxcCommand(ev.action, "setInput", zone, `setInput?input=${input}`, {
-      input,
-    });
+    await sendYxcCommand(ev.action, zone, { name: "setInput", params: { input } });
   }
 }
