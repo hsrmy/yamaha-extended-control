@@ -100,6 +100,18 @@ export const valuesInRange = ({ min, max, step }: RangeStep): number[] => {
 export const getZoneRange = async (zone: ZoneId, id: string): Promise<RangeStep | undefined> =>
   (await getZoneFeatures(zone))?.range_step.find((range) => range.id === id);
 
+/**
+ * Volume steps for up / down in a zone: 1, 2, 5 and 10 times the device's
+ * smallest step, as far as they fit in the volume range.
+ */
+export const getVolumeSteps = async (zone: ZoneId): Promise<number[]> => {
+  const range = await getZoneRange(zone, "volume");
+  if (!range || range.step <= 0) return [];
+  return [1, 2, 5, 10]
+    .map((times) => range.step * times)
+    .filter((step) => step <= range.max - range.min);
+};
+
 /** Scene numbers available in a zone, or an empty list if unknown. */
 export const getSceneNumbers = async (zone: ZoneId): Promise<number[]> => {
   return numbersUpTo((await getZoneFeatures(zone))?.scene_num ?? 0);

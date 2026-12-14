@@ -13,10 +13,10 @@ A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha 
 | Action | Description |
 |--------|-------------|
 | **Power** | Turn the device on, off, or toggle standby |
-| **Volume** | Increase or decrease volume |
+| **Volume** | Increase or decrease volume, by the device's smallest step or a larger step (2, 5 or 10 times it) |
 | **Volume Set** | Set the volume to a fixed value in dB or the displayed number (e.g. -30.5 dB) |
-| **Mute** | Enable or disable mute |
-| **Input** | Switch the input source |
+| **Mute** | Mute, unmute, or toggle mute |
+| **Input** | Switch the input source; optionally without starting Net/USB playback (API 1.12 or later) |
 | **Zone Feature** | Turn Direct, Pure Direct, Enhancer, 3D Surround, Clear Voice, Bass Extension, or the screen display on, off, or toggle it |
 | **Sleep** | Set the sleep timer (off, 30, 60, 90, 120 min) |
 | **Sound Program** | Select a sound program |

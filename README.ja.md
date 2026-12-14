@@ -13,10 +13,10 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 | アクション | 説明 |
 |-----------|------|
 | **Power** | 電源のオン・オフ・トグル |
-| **Volume** | 音量の上げ下げ |
+| **Volume** | 音量の上げ下げ。1回の幅は、本体の最小幅か、その 2・5・10 倍から選べます |
 | **Volume Set** | 音量を dB または表示値で指定（例: -30.5 dB） |
-| **Mute** | ミュートのオン・オフ |
-| **Input** | 入力ソースの切り替え |
+| **Mute** | ミュートのオン・オフ・トグル |
+| **Input** | 入力ソースの切り替え。Net/USB 系の入力で自動再生しないようにもできます（API 1.12 以降） |
 | **Zone Feature** | Direct、Pure Direct、Enhancer、3D Surround、Clear Voice、Bass Extension、画面表示をオン・オフ・トグル |
 | **Sleep** | スリープタイマーの設定（オフ、30、60、90、120 分） |
 | **Sound Program** | サウンドプログラムの選択 |

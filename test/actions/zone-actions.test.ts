@@ -17,9 +17,12 @@ describe("key presses send the expected request", () => {
     ["Power default", new SetPowerAction(), {}, "/v1/main/setPower?power=on"],
     ["Volume down", new SetVolumeAction(), { zone: "main", action: "down" }, "/v1/main/setVolume?volume=down"],
     ["Volume default", new SetVolumeAction(), {}, "/v1/main/setVolume?volume=up"],
+    ["Volume up by a step", new SetVolumeAction(), { zone: "main", action: "up", step: "5" }, "/v1/main/setVolume?volume=up&step=5"],
     ["Mute off (from PI string)", new SetMuteAction(), { zone: "main", action: "false" }, "/v1/main/setMute?enable=false"],
     ["Mute default", new SetMuteAction(), {}, "/v1/main/setMute?enable=true"],
     ["Input", new SetInputAction(), { zone: "zone3", input: "hdmi2" }, "/v1/zone3/setInput?input=hdmi2"],
+    ["Input without auto play", new SetInputAction(), { zone: "main", input: "net_radio", disableAutoPlay: true }, "/v1/main/setInput?input=net_radio&mode=autoplay_disabled"],
+    ["Input with auto play unticked", new SetInputAction(), { zone: "main", input: "net_radio", disableAutoPlay: false }, "/v1/main/setInput?input=net_radio"],
     ["Sleep", new SetSleepAction(), { zone: "main", sleep: "90" }, "/v1/main/setSleep?sleep=90"],
     ["Sleep default (off)", new SetSleepAction(), {}, "/v1/main/setSleep?sleep=0"],
     ["Sound program (encoded)", new SetSoundProgramAction(), { zone: "main", program: "7ch stereo" }, "/v1/main/setSoundProgram?program=7ch%20stereo"],
@@ -35,6 +38,29 @@ describe("key presses send the expected request", () => {
 
     expect(device.paths()).toEqual([expected]);
     expect(key.action.showOk).toHaveBeenCalled();
+  });
+});
+
+describe("mute toggle", () => {
+  it.each([
+    [true, "false"],
+    [false, "true"],
+  ])("reads the current mute (%s) from the device and sends %s", async (current, sent) => {
+    const device = mockDevice({ "/v1/zone2/getStatus": { response_code: 0, mute: current } });
+
+    const key = await press(new SetMuteAction(), { zone: "zone2", action: "toggle" });
+
+    expect(device.paths()).toEqual(["/v1/zone2/getStatus", `/v1/zone2/setMute?enable=${sent}`]);
+    expect(key.action.showOk).toHaveBeenCalled();
+  });
+
+  it("alerts without a request when the device does not report mute", async () => {
+    const device = mockDevice({ "/v1/main/getStatus": { response_code: 0 } });
+
+    const key = await press(new SetMuteAction(), { zone: "main", action: "toggle" });
+
+    expect(device.paths()).toEqual(["/v1/main/getStatus"]);
+    expect(key.action.showAlert).toHaveBeenCalled();
   });
 });
 
@@ -119,8 +145,9 @@ describe("Property Inspector lists", () => {
       { label: "Toggle", value: "toggle" },
     ]);
     expect(await askItems(new SetMuteAction(), "getMuteActions")).toEqual([
-      { label: "True", value: "true" },
-      { label: "False", value: "false" },
+      { label: "Mute", value: "true" },
+      { label: "Unmute", value: "false" },
+      { label: "Toggle", value: "toggle" },
     ]);
     expect(await askItems(new SetSleepAction(), "getSleepValues")).toEqual([
       { label: "Off", value: "0" },
@@ -129,6 +156,30 @@ describe("Property Inspector lists", () => {
       { label: "90 min", value: "90" },
       { label: "120 min", value: "120" },
     ]);
+  });
+
+  it("lists volume steps for the key's zone, within its volume range", async () => {
+    mockDevice({
+      "/v1/system/getFeatures": features({
+        zone: [
+          { id: "main", range_step: [{ id: "volume", min: 0, max: 161, step: 1 }] },
+          { id: "zone2", range_step: [{ id: "volume", min: 0, max: 8, step: 2 }] },
+        ],
+      }),
+    });
+    const action = new SetVolumeAction();
+
+    expect(await askItems(action, "getVolumeSteps", { zone: "main" })).toEqual([
+      { label: "1", value: "1" },
+      { label: "2", value: "2" },
+      { label: "5", value: "5" },
+      { label: "10", value: "10" },
+    ]);
+    expect(await askItems(action, "getVolumeSteps", { zone: "zone2" })).toEqual([
+      { label: "2", value: "2" },
+      { label: "4", value: "4" },
+    ]);
+    expect(await askItems(action, "getVolumeSteps", { zone: "zone3" })).toEqual([]);
   });
 
   it("lists the device's inputs", async () => {
