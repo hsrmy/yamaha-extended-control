@@ -59,7 +59,9 @@ const getFeatures = async (): Promise<GetFeaturesResponse> => {
 /** Zones the device has: "main" followed by "zone2" … up to `zone_num`. */
 export const getZoneIds = async (): Promise<ZoneId[]> => {
   const zoneNum = (await getFeatures()).system?.zone_num ?? 0;
-  const others = numbersUpTo(zoneNum).slice(1).map((n) => `zone${n}` as ZoneId);
+  const others = numbersUpTo(zoneNum)
+    .slice(1)
+    .map((n) => `zone${n}` as ZoneId);
   return ["main", ...others];
 };
 

@@ -89,7 +89,10 @@ const getValues = async (zone: ZoneId, target: TargetId): Promise<string[]> =>
  * from Tone Control), and the device rejects it. True when the device
  * cannot be asked, so the key still tries.
  */
-const isValueOfTarget = async (settings: Partial<SoundModeParams>, mode: string): Promise<boolean> => {
+const isValueOfTarget = async (
+  settings: Partial<SoundModeParams>,
+  mode: string,
+): Promise<boolean> => {
   const features = await getZoneFeatures(zoneOf(settings)).catch(() => undefined);
   return !features || valuesFrom(features, targetOf(settings)).includes(mode);
 };
@@ -104,7 +107,10 @@ export class SoundModeAction extends ZoneAction<SoundModeParams> {
   protected override datasources() {
     return {
       getSoundModeTargets: async (settings: Partial<SoundModeParams>) =>
-        toItems(await supportedOnly(zoneOf(settings), TARGET_IDS), (target) => TARGETS[target].label),
+        toItems(
+          await supportedOnly(zoneOf(settings), TARGET_IDS),
+          (target) => TARGETS[target].label,
+        ),
       // The list depends on the zone and target chosen on this key.
       getSoundModes: async (settings: Partial<SoundModeParams>) =>
         toItems(await getValues(zoneOf(settings), targetOf(settings))),
@@ -133,7 +139,9 @@ export class SoundModeAction extends ZoneAction<SoundModeParams> {
     const { endpoint, param } = TARGETS[targetOf(settings)];
     const mode = settings?.mode;
     const command =
-      mode && (await isValueOfTarget(settings, mode)) ? withParam(endpoint, param, mode) : undefined;
+      mode && (await isValueOfTarget(settings, mode))
+        ? withParam(endpoint, param, mode)
+        : undefined;
 
     await sendYxcCommand(ev.action, zoneOf(settings), command);
   }

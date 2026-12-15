@@ -7,10 +7,7 @@ import { askItems, fakeKey, features, lastTitle, mockDevice, press } from "../he
 
 describe("RecallPresetAction", () => {
   it.each([
-    [
-      { zone: "zone2", source: "netusb", num: "12" },
-      "/v1/netusb/recallPreset?zone=zone2&num=12",
-    ],
+    [{ zone: "zone2", source: "netusb", num: "12" }, "/v1/netusb/recallPreset?zone=zone2&num=12"],
     [
       { zone: "main", source: "tuner", band: "fm", num: "3" },
       "/v1/tuner/recallPreset?zone=main&band=fm&num=3",

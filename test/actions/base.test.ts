@@ -12,11 +12,8 @@ const sentToPI = () => sendToPI.mock.calls.at(-1)?.[0];
 // Stream Deck event objects are only partly faked, hence the casts.
 const appear = (action: SetVolumeAction, key: ReturnType<typeof fakeKey>) =>
   action.onWillAppear(key as never);
-const askPI = (
-  action: SetVolumeAction,
-  key: ReturnType<typeof fakeKey>,
-  payload: unknown,
-) => action.onSendToPlugin({ action: key.action, payload } as never);
+const askPI = (action: SetVolumeAction, key: ReturnType<typeof fakeKey>, payload: unknown) =>
+  action.onSendToPlugin({ action: key.action, payload } as never);
 
 describe("DeviceAction display", () => {
   it("shows the zone state on appear and follows changes", () => {

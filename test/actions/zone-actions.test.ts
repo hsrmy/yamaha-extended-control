@@ -14,25 +14,95 @@ import { NOT_AVAILABLE } from "../../src/actions/base";
 
 describe("key presses send the expected request", () => {
   it.each([
-    ["Power on", new SetPowerAction(), { zone: "main", action: "on" }, "/v1/main/setPower?power=on"],
-    ["Power toggle", new SetPowerAction(), { zone: "zone2", action: "toggle" }, "/v1/zone2/setPower?power=toggle"],
+    [
+      "Power on",
+      new SetPowerAction(),
+      { zone: "main", action: "on" },
+      "/v1/main/setPower?power=on",
+    ],
+    [
+      "Power toggle",
+      new SetPowerAction(),
+      { zone: "zone2", action: "toggle" },
+      "/v1/zone2/setPower?power=toggle",
+    ],
     ["Power default", new SetPowerAction(), {}, "/v1/main/setPower?power=on"],
-    ["Volume down", new SetVolumeAction(), { zone: "main", action: "down" }, "/v1/main/setVolume?volume=down"],
+    [
+      "Volume down",
+      new SetVolumeAction(),
+      { zone: "main", action: "down" },
+      "/v1/main/setVolume?volume=down",
+    ],
     ["Volume default", new SetVolumeAction(), {}, "/v1/main/setVolume?volume=up"],
-    ["Volume up by a step", new SetVolumeAction(), { zone: "main", action: "up", step: "5" }, "/v1/main/setVolume?volume=up&step=5"],
-    ["Mute off (from PI string)", new SetMuteAction(), { zone: "main", action: "false" }, "/v1/main/setMute?enable=false"],
+    [
+      "Volume up by a step",
+      new SetVolumeAction(),
+      { zone: "main", action: "up", step: "5" },
+      "/v1/main/setVolume?volume=up&step=5",
+    ],
+    [
+      "Mute off (from PI string)",
+      new SetMuteAction(),
+      { zone: "main", action: "false" },
+      "/v1/main/setMute?enable=false",
+    ],
     ["Mute default", new SetMuteAction(), {}, "/v1/main/setMute?enable=true"],
-    ["Input", new SetInputAction(), { zone: "zone3", input: "hdmi2" }, "/v1/zone3/setInput?input=hdmi2"],
-    ["Input without auto play", new SetInputAction(), { zone: "main", input: "net_radio", disableAutoPlay: true }, "/v1/main/setInput?input=net_radio&mode=autoplay_disabled"],
-    ["Input with auto play unticked", new SetInputAction(), { zone: "main", input: "net_radio", disableAutoPlay: false }, "/v1/main/setInput?input=net_radio"],
+    [
+      "Input",
+      new SetInputAction(),
+      { zone: "zone3", input: "hdmi2" },
+      "/v1/zone3/setInput?input=hdmi2",
+    ],
+    [
+      "Input without auto play",
+      new SetInputAction(),
+      { zone: "main", input: "net_radio", disableAutoPlay: true },
+      "/v1/main/setInput?input=net_radio&mode=autoplay_disabled",
+    ],
+    [
+      "Input with auto play unticked",
+      new SetInputAction(),
+      { zone: "main", input: "net_radio", disableAutoPlay: false },
+      "/v1/main/setInput?input=net_radio",
+    ],
     ["Sleep", new SetSleepAction(), { zone: "main", sleep: "90" }, "/v1/main/setSleep?sleep=90"],
     ["Sleep default (off)", new SetSleepAction(), {}, "/v1/main/setSleep?sleep=0"],
-    ["Sound program (encoded)", new SetSoundProgramAction(), { zone: "main", program: "7ch stereo" }, "/v1/main/setSoundProgram?program=7ch%20stereo"],
-    ["Scene", new RecallSceneAction(), { zone: "zone2", scene: "3" }, "/v1/zone2/recallScene?num=3"],
-    ["Tone control mode", new SoundModeAction(), { zone: "main", target: "tone_control", mode: "bypass" }, "/v1/main/setToneControl?mode=bypass"],
-    ["Equalizer mode", new SoundModeAction(), { zone: "main", target: "equalizer", mode: "preset_flat" }, "/v1/main/setEqualizer?mode=preset_flat"],
-    ["Audio select", new SoundModeAction(), { zone: "main", target: "audio_select", mode: "hdmi" }, "/v1/main/setAudioSelect?type=hdmi"],
-    ["Decoder type", new SoundModeAction(), { zone: "main", target: "surr_decoder_type", mode: "dolby_surround" }, "/v1/main/setSurroundDecoderType?type=dolby_surround"],
+    [
+      "Sound program (encoded)",
+      new SetSoundProgramAction(),
+      { zone: "main", program: "7ch stereo" },
+      "/v1/main/setSoundProgram?program=7ch%20stereo",
+    ],
+    [
+      "Scene",
+      new RecallSceneAction(),
+      { zone: "zone2", scene: "3" },
+      "/v1/zone2/recallScene?num=3",
+    ],
+    [
+      "Tone control mode",
+      new SoundModeAction(),
+      { zone: "main", target: "tone_control", mode: "bypass" },
+      "/v1/main/setToneControl?mode=bypass",
+    ],
+    [
+      "Equalizer mode",
+      new SoundModeAction(),
+      { zone: "main", target: "equalizer", mode: "preset_flat" },
+      "/v1/main/setEqualizer?mode=preset_flat",
+    ],
+    [
+      "Audio select",
+      new SoundModeAction(),
+      { zone: "main", target: "audio_select", mode: "hdmi" },
+      "/v1/main/setAudioSelect?type=hdmi",
+    ],
+    [
+      "Decoder type",
+      new SoundModeAction(),
+      { zone: "main", target: "surr_decoder_type", mode: "dolby_surround" },
+      "/v1/main/setSurroundDecoderType?type=dolby_surround",
+    ],
   ])("%s", async (_name, action, settings, expected) => {
     const device = mockDevice();
 
@@ -160,13 +230,43 @@ describe("key titles", () => {
   it.each([
     ["Power", new SetPowerAction(), {}, { power: "standby" }, "Power\nstandby"],
     ["Mute", new SetMuteAction(), {}, { mute: true }, "Mute\nON"],
-    ["Input name", new SetInputAction(), {}, { input: "hdmi1", input_text: "Blu-ray" }, "Input\nBlu-ray"],
+    [
+      "Input name",
+      new SetInputAction(),
+      {},
+      { input: "hdmi1", input_text: "Blu-ray" },
+      "Input\nBlu-ray",
+    ],
     ["Sleep", new SetSleepAction(), {}, { sleep: 60 }, "Sleep\n60 min"],
     ["Sleep off", new SetSleepAction(), {}, { sleep: 0 }, "Sleep\nOff"],
-    ["Sound program", new SetSoundProgramAction(), {}, { sound_program: "straight" }, "Sound\nstraight"],
-    ["Equalizer mode", new SoundModeAction(), { target: "equalizer" }, { equalizer: { mode: "auto" } }, "Equalizer\nauto"],
-    ["Audio select", new SoundModeAction(), { target: "audio_select" }, { audio_select: "hdmi" }, "Audio Select\nhdmi"],
-    ["Decoder type", new SoundModeAction(), { target: "surr_decoder_type" }, { surr_decoder_type: "toggle" }, "Decoder\ntoggle"],
+    [
+      "Sound program",
+      new SetSoundProgramAction(),
+      {},
+      { sound_program: "straight" },
+      "Sound\nstraight",
+    ],
+    [
+      "Equalizer mode",
+      new SoundModeAction(),
+      { target: "equalizer" },
+      { equalizer: { mode: "auto" } },
+      "Equalizer\nauto",
+    ],
+    [
+      "Audio select",
+      new SoundModeAction(),
+      { target: "audio_select" },
+      { audio_select: "hdmi" },
+      "Audio Select\nhdmi",
+    ],
+    [
+      "Decoder type",
+      new SoundModeAction(),
+      { target: "surr_decoder_type" },
+      { surr_decoder_type: "toggle" },
+      "Decoder\ntoggle",
+    ],
   ] as const)("%s", (_name, action, settings, zoneState, expected) => {
     // A zone of its own per case, so earlier cases do not leak into the title.
     updateState("zone4", { input_text: undefined, ...zoneState });
@@ -208,7 +308,10 @@ describe("keys set not to show the device state", () => {
     const key = fakeKey({ zone: "zone4", hideState: true }, "shown-again");
     action.onWillAppear(key as never);
 
-    await action.onDidReceiveSettings({ ...key, payload: { settings: { zone: "zone4", hideState: false } } } as never);
+    await action.onDidReceiveSettings({
+      ...key,
+      payload: { settings: { zone: "zone4", hideState: false } },
+    } as never);
 
     expect(lastTitle(key)).toBe("Power\non");
     action.onWillDisappear(key as never);
@@ -334,7 +437,10 @@ describe("Property Inspector lists", () => {
       "/v1/system/getNameText": {
         response_code: 0,
         zone_list: [{ id: "main", text: "Living Room" }],
-        input_list: [{ id: "hdmi1", text: "BD Player" }, { id: "cd", text: "" }],
+        input_list: [
+          { id: "hdmi1", text: "BD Player" },
+          { id: "cd", text: "" },
+        ],
         sound_program_list: [{ id: "munich", text: "Hall_in_Munich" }],
       },
       "/v1/main/getSoundProgramList": {
@@ -352,7 +458,9 @@ describe("Property Inspector lists", () => {
       { label: "NetRadio", value: "net_radio" },
       { label: "Cd", value: "cd" },
     ]);
-    expect(await askItems(new SetSoundProgramAction(), "getSoundPrograms", { zone: "main" })).toEqual([
+    expect(
+      await askItems(new SetSoundProgramAction(), "getSoundPrograms", { zone: "main" }),
+    ).toEqual([
       { label: "Hall_in_Munich", value: "munich" },
       { label: "Straight", value: "straight" },
     ]);
@@ -393,9 +501,9 @@ describe("Property Inspector lists", () => {
       { label: "Auto", value: "auto" },
       { label: "Bypass", value: "bypass" },
     ]);
-    expect(await askItems(action, "getSoundModes", { zone: "main", target: "equalizer" })).toEqual(
-      [{ label: "Manual", value: "manual" }],
-    );
+    expect(await askItems(action, "getSoundModes", { zone: "main", target: "equalizer" })).toEqual([
+      { label: "Manual", value: "manual" },
+    ]);
   });
 
   it("lists audio select types without unavailable, and nothing for a zone without the list", async () => {

@@ -2,7 +2,15 @@ import { describe, expect, it } from "@jest/globals";
 import streamDeck from "@elgato/streamdeck";
 
 import { ZoneFeatureAction } from "../../src/actions/zone-feature";
-import { askItems, deviceOffline, fakeKey, features, lastState, mockDevice, press } from "../helpers";
+import {
+  askItems,
+  deviceOffline,
+  fakeKey,
+  features,
+  lastState,
+  mockDevice,
+  press,
+} from "../helpers";
 import { updateState } from "../../src/yxc/state";
 
 describe("ZoneFeatureAction", () => {
@@ -96,7 +104,12 @@ describe("ZoneFeatureAction", () => {
     const main = features().zone[0];
     mockDevice({
       "/v1/system/getFeatures": features({
-        zone: [{ ...main, func_list: ["power", "pure_direct", "enhancer", "extra_bass", "adaptive_drc"] }],
+        zone: [
+          {
+            ...main,
+            func_list: ["power", "pure_direct", "enhancer", "extra_bass", "adaptive_drc"],
+          },
+        ],
       }),
     });
 

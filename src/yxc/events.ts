@@ -49,10 +49,7 @@ const fetchStatus = async <T extends BaseResponse>(path: string): Promise<T | un
  * topic's state. If the device rejects the request, the previous state is
  * returned.
  */
-const refresh = async <K extends Topic>(
-  topic: K,
-  path: string,
-): Promise<TopicState[K]> => {
+const refresh = async <K extends Topic>(topic: K, path: string): Promise<TopicState[K]> => {
   const res = await fetchStatus<BaseResponse & TopicState[K]>(path);
   if (res) updateState(topic, res);
   return getState(topic);
@@ -134,9 +131,7 @@ const refreshAll = async (): Promise<void> => {
     refreshSystem().catch(logged("refresh failed", { topic: "system" })),
     refreshNames().catch(logged("refresh failed", { topic: "names" })),
     ...zones.map((zone) => refreshZone(zone).catch(logged("refresh failed", { zone }))),
-    ...sources.map((source) =>
-      refreshSource(source).catch(logged("refresh failed", { source })),
-    ),
+    ...sources.map((source) => refreshSource(source).catch(logged("refresh failed", { source }))),
     ...sources
       .filter(isPresetSource)
       .map((source) => refreshPresets(source).catch(logged("refresh failed", { presets: source }))),

@@ -9,9 +9,7 @@ interface SDPIComponent {
     getGlobalSettings: () => Promise<Record<string, unknown>>;
     didReceiveGlobalSettings: {
       subscribe: (
-        callback: (ev: {
-          payload: { settings: Record<string, unknown> };
-        }) => void,
+        callback: (ev: { payload: { settings: Record<string, unknown> } }) => void,
       ) => void;
     };
     connect: () => Promise<void>;

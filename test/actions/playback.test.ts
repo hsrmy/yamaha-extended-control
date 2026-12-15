@@ -80,9 +80,21 @@ describe("PlaybackAction", () => {
     [{ source: "cd", command: "repeat" }, { repeat: "all" }, "Repeat\nall"],
     [{ source: "cd", command: "tray" }, { device_status: "open" }, "Tray\nopen"],
     [{ source: "cd", command: "repeat_all" }, { repeat: "all" }, "Repeat All\nall"],
-    [{ source: "cd", command: "repeat" }, { repeat: "off", repeat_available: [] as never[] }, "Repeat\n-"],
-    [{ source: "cd", command: "shuffle_on" }, { shuffle: "off", shuffle_available: [] as never[] }, "Shuffle On\n-"],
-    [{ source: "cd", command: "shuffle" }, { shuffle: "on", shuffle_available: ["off", "on"] as ("off" | "on")[] }, "Shuffle\non"],
+    [
+      { source: "cd", command: "repeat" },
+      { repeat: "off", repeat_available: [] as never[] },
+      "Repeat\n-",
+    ],
+    [
+      { source: "cd", command: "shuffle_on" },
+      { shuffle: "off", shuffle_available: [] as never[] },
+      "Shuffle On\n-",
+    ],
+    [
+      { source: "cd", command: "shuffle" },
+      { shuffle: "on", shuffle_available: ["off", "on"] as ("off" | "on")[] },
+      "Shuffle\non",
+    ],
   ] as const)("shows %j as the source state", (settings, cdState, expected) => {
     updateState("cd", cdState);
     const key = fakeKey(settings, `playback-${settings.command}`);

@@ -57,7 +57,11 @@ describe("show with isOn", () => {
     const key = fakeKey({}, "state-1");
     updateState("zone2", { mute: true });
 
-    show("zone2", () => "", (s) => s.mute)(key.action.id, key.action);
+    show(
+      "zone2",
+      () => "",
+      (s) => s.mute,
+    )(key.action.id, key.action);
     expect(lastState(key)).toBe(1);
 
     updateState("zone2", { mute: false });
@@ -67,7 +71,11 @@ describe("show with isOn", () => {
   it("keeps the current image while the state is unknown", () => {
     const key = fakeKey({}, "state-2");
 
-    show("zone4", () => "", (s) => s.direct)(key.action.id, key.action);
+    show(
+      "zone4",
+      () => "",
+      (s) => s.direct,
+    )(key.action.id, key.action);
 
     expect(key.action.setState).not.toHaveBeenCalled();
   });
@@ -77,7 +85,11 @@ describe("show with isOn", () => {
     const { setState: _unused, ...dial } = key.action;
     updateState("main", { mute: true });
 
-    show("main", () => "Mute", (s) => s.mute)(dial.id, dial);
+    show(
+      "main",
+      () => "Mute",
+      (s) => s.mute,
+    )(dial.id, dial);
 
     expect(lastTitle(key)).toBe("Mute");
     expect(key.action.setState).not.toHaveBeenCalled();

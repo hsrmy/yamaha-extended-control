@@ -57,7 +57,10 @@ describe("SetActualVolumeAction", () => {
 
   it.each([
     [{ zone: "main", mode: "db", value: "-30.5" }, "/v1/main/setActualVolume?mode=db&value=-30.5"],
-    [{ zone: "main", mode: "numeric", value: "50" }, "/v1/main/setActualVolume?mode=numeric&value=50"],
+    [
+      { zone: "main", mode: "numeric", value: "50" },
+      "/v1/main/setActualVolume?mode=numeric&value=50",
+    ],
     [{ zone: "main", value: "16.5" }, "/v1/main/setActualVolume?mode=db&value=16.5"],
   ])("sets %j", async (settings, expected) => {
     const d = device();

@@ -54,8 +54,7 @@ type Listener = (topic: Topic) => void;
 const states = new Map<Topic, object>();
 const listeners = new Set<Listener>();
 
-export const getState = <K extends Topic>(topic: K): TopicState[K] =>
-  states.get(topic) ?? {};
+export const getState = <K extends Topic>(topic: K): TopicState[K] => states.get(topic) ?? {};
 
 /** Merges `patch` into the topic's state and notifies listeners. */
 export const updateState = <K extends Topic>(topic: K, patch: TopicState[K]): void => {

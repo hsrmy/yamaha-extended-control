@@ -127,14 +127,7 @@ export type ZoneFuncId =
   | "adaptive_drc";
 
 export type TunerFuncId =
-  | "am"
-  | "fm"
-  | "rds"
-  | "dab"
-  | "hd_radio"
-  | "fm_auto_preset"
-  | "dab_initial_scan"
-  | "dab_tune_aid";
+  "am" | "fm" | "rds" | "dab" | "hd_radio" | "fm_auto_preset" | "dab_initial_scan" | "dab_tune_aid";
 
 export type ClockFuncId = "date_and_time" | "alarm" | "snooze" | "format";
 
@@ -321,21 +314,11 @@ export interface GetLocationInfoResponse extends BaseResponse {
   id?: string;
   name?: string;
   zone_list?: Partial<Record<ZoneId, boolean>>;
-  stereo_pair_status?:
-    | "none"
-    | "master_left"
-    | "master_right"
-    | "slave_left"
-    | "slave_right";
+  stereo_pair_status?: "none" | "master_left" | "master_right" | "slave_left" | "slave_right";
 }
 
 export interface GetStereoPairInfoResponse extends BaseResponse {
-  status?:
-    | "none"
-    | "master_left"
-    | "master_right"
-    | "slave_left"
-    | "slave_right";
+  status?: "none" | "master_left" | "master_right" | "slave_left" | "slave_right";
   pair_info?: {
     alive: boolean;
     ip_address: string;
@@ -497,12 +480,7 @@ export interface GetTunerPlayInfoResponse extends BaseResponse {
 
 // ─── NetUSB ───────────────────────────────────────────────────────────────────
 
-export type PlaybackStatus =
-  | "play"
-  | "stop"
-  | "pause"
-  | "fast_reverse"
-  | "fast_forward";
+export type PlaybackStatus = "play" | "stop" | "pause" | "fast_reverse" | "fast_forward";
 export type RepeatMode = "off" | "one" | "all";
 export type ShuffleMode = "off" | "on" | "songs" | "albums";
 

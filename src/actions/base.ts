@@ -166,7 +166,10 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
     // to the user. Clearing it brings back the title from the manifest, and
     // Stream Deck keeps a custom title the user typed over either one.
     const target: TitleTarget = action;
-    binder(action.id, { setTitle: () => Promise.resolve(), setState: target.setState?.bind(target) });
+    binder(action.id, {
+      setTitle: () => Promise.resolve(),
+      setState: target.setState?.bind(target),
+    });
     // Dials have no manifest title to go back to, so theirs is emptied.
     const cleared = action.isKey() ? action.setTitle(undefined) : action.setTitle("");
     cleared.catch((error: unknown) => {

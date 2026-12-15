@@ -28,8 +28,7 @@ const OPERATION_LABELS: Record<Operation, string> = {
   store: "Store current (overwrites)",
 };
 
-const sourceOf = (settings?: Partial<PresetParams>): PresetSource =>
-  settings?.source ?? "tuner";
+const sourceOf = (settings?: Partial<PresetParams>): PresetSource => settings?.source ?? "tuner";
 
 /**
  * The name of preset `num`: the station or item text, or for a tuner preset
