@@ -140,6 +140,8 @@ Rollup が `src/` 以下の TypeScript をコンパイルし、`xyz.emradc.yamah
 npm test                # Jest のテストを実行
 npm run test:coverage   # カバレッジレポート付きで実行（coverage/ に出力）
 npm run typecheck       # ソースとテストの型チェック
+npm run lint            # ESLint (typescript-eslint) でチェック
+npm run format          # Prettier で整形 (npm run format:check はチェックのみ)
 ```
 
 テストは Stream Deck やアンプがなくても動きます。`@elgato/streamdeck` は `test/__mocks__/` のモックに置き換わり、`fetch` と UDP ソケットも偽物に差し替えています。Jest は SWC でテストを変換するだけで型はチェックしないので、`npm run typecheck` も合わせて実行してください。
