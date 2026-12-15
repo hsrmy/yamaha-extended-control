@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toNamedItems } from "../libs/common";
-import type { Render } from "../libs/display";
+import { keyTitle, Render } from "../libs/display";
 import { getSoundProgramIds } from "../yxc/client";
 import { sendYxcCommand, withParam } from "../yxc/command";
 import { getState } from "../yxc/state";
@@ -19,7 +19,7 @@ export class SetSoundProgramAction extends ZoneAction<SoundProgramParams> {
     return (state) => {
       const program = state.sound_program;
       const name = program && getState("names").sound_program?.[program];
-      return `Sound\n${name || program || "-"}`;
+      return keyTitle("Sound", name || program || undefined);
     };
   }
 

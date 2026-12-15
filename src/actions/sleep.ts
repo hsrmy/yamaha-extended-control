@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
-import type { Render } from "../libs/display";
+import { keyTitle, Render } from "../libs/display";
 import { sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
 
@@ -20,7 +20,7 @@ const formatMinutes = (minutes: number | undefined): string =>
 @action({ UUID: "xyz.emradc.yamaha-extended-control.sleep" })
 export class SetSleepAction extends ZoneAction<SleepParams> {
   protected override render(): Render {
-    return (state) => `Sleep\n${formatMinutes(state.sleep)}`;
+    return (state) => keyTitle("Sleep", formatMinutes(state.sleep));
   }
 
   protected override datasources() {

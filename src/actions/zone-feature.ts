@@ -2,12 +2,12 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
-import { IsOn, onOff, Render } from "../libs/display";
+import { IsOn, keyTitle, onOff, Render } from "../libs/display";
 import type { ZoneState } from "../yxc/state";
-import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
+import { alertOnError } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import { supportedOnly, ZoneAction, zoneOf } from "./base";
-import { SWITCH_MODES, SwitchMode, switchCommand } from "./switch";
+import { sendSwitch, SWITCH_MODES, SwitchMode } from "./switch";
 
 /** On/off sound features that can be switched with a single key. */
 const FEATURES = {
@@ -35,22 +35,11 @@ const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[];
 const featureOf = (settings?: Partial<ZoneFeatureParams>): FeatureId =>
   settings?.feature ?? "direct";
 
-const setFeature = async (
-  feedback: CommandFeedback,
-  zone: ZoneId,
-  feature: FeatureId,
-  mode: SwitchMode,
-): Promise<void> => {
-  const readCurrent = async () => (await refreshZone(zone))[feature];
-  const command = await switchCommand(FEATURES[feature].endpoint, mode, readCurrent);
-  await sendYxcCommand(feedback, zone, command);
-};
-
 @action({ UUID: "xyz.emradc.yamaha-extended-control.zone-feature" })
 export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
   protected override render(settings: Partial<ZoneFeatureParams>): Render {
     const feature = featureOf(settings);
-    return (state) => `${FEATURES[feature].label}\n${onOff(state[feature])}`;
+    return (state) => keyTitle(FEATURES[feature].label, onOff(state[feature]));
   }
 
   protected override isOn(settings: Partial<ZoneFeatureParams>): IsOn<ZoneState> {
@@ -74,8 +63,9 @@ export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
     const feature = featureOf(ev.payload.settings);
     const mode = ev.payload.settings?.mode ?? "toggle";
 
+    const readCurrent = async () => (await refreshZone(zone))[feature];
     await alertOnError(ev.action, "zone feature failed", () =>
-      setFeature(ev.action, zone, feature, mode),
+      sendSwitch(ev.action, zone, FEATURES[feature].endpoint, mode, readCurrent),
     );
   }
 }

@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toNamedItems } from "../libs/common";
-import type { Render } from "../libs/display";
+import { keyTitle, Render } from "../libs/display";
 import { getInputIds } from "../yxc/client";
 import { CommandParams, sendYxcCommand } from "../yxc/command";
 import { currentNames, ZoneAction, zoneOf } from "./base";
@@ -18,7 +18,7 @@ type InputActionParams = {
 export class SetInputAction extends ZoneAction<InputActionParams> {
   /** Shows the input's display name when known, otherwise its id. */
   protected override render(): Render {
-    return (state) => `Input\n${state.input_text ?? state.input ?? "-"}`;
+    return (state) => keyTitle("Input", state.input_text ?? state.input);
   }
 
   protected override datasources() {

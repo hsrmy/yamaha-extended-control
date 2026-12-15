@@ -1,4 +1,4 @@
-import type { Command } from "../yxc/command";
+import { Command, CommandFeedback, sendYxcCommand, Target } from "../yxc/command";
 
 /** How a key changes an on/off setting. */
 export type SwitchMode = "on" | "off" | "toggle";
@@ -22,4 +22,15 @@ export const switchCommand = async (
     throw new Error(`${endpoint}: the device did not report the current value`);
   }
   return { name: endpoint, params: { enable: !current } };
+};
+
+/** Sends the `<endpoint>?enable=…` command for `mode` to `target`; see {@link switchCommand}. */
+export const sendSwitch = async (
+  feedback: CommandFeedback,
+  target: Target,
+  endpoint: string,
+  mode: SwitchMode,
+  readCurrent: () => Promise<boolean | undefined>,
+): Promise<void> => {
+  await sendYxcCommand(feedback, target, await switchCommand(endpoint, mode, readCurrent));
 };

@@ -2,12 +2,12 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
 import { toItems } from "../libs/common";
-import { Binder, onOff, show } from "../libs/display";
+import { Binder, keyTitle, onOff, show } from "../libs/display";
 import { getSystemFuncIds } from "../yxc/client";
-import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
+import { alertOnError } from "../yxc/command";
 import { refreshSystem } from "../yxc/events";
 import { DeviceAction } from "./base";
-import { SWITCH_MODES, SwitchMode, switchCommand } from "./switch";
+import { sendSwitch, SWITCH_MODES, SwitchMode } from "./switch";
 
 /**
  * Device-wide on/off settings. Each id is both the system `func_list` entry
@@ -38,23 +38,13 @@ const SETTING_IDS = Object.keys(SETTINGS) as SettingId[];
 const settingOf = (settings?: Partial<SystemSettingParams>): SettingId =>
   settings?.setting ?? "speaker_a";
 
-const apply = async (
-  feedback: CommandFeedback,
-  setting: SettingId,
-  mode: SwitchMode,
-): Promise<void> => {
-  const readCurrent = async () => (await refreshSystem())[setting];
-  const command = await switchCommand(SETTINGS[setting].endpoint, mode, readCurrent);
-  await sendYxcCommand(feedback, "system", command);
-};
-
 @action({ UUID: "xyz.emradc.yamaha-extended-control.system-setting" })
 export class SystemSettingAction extends DeviceAction<SystemSettingParams> {
   protected override display(settings: Partial<SystemSettingParams>): Binder {
     const setting = settingOf(settings);
     return show(
       "system",
-      (state) => `${SETTINGS[setting].label}\n${onOff(state[setting])}`,
+      (state) => keyTitle(SETTINGS[setting].label, onOff(state[setting])),
       (state) => state[setting],
     );
   }
@@ -75,8 +65,9 @@ export class SystemSettingAction extends DeviceAction<SystemSettingParams> {
     const setting = settingOf(ev.payload.settings);
     const mode = ev.payload.settings?.mode ?? "toggle";
 
+    const readCurrent = async () => (await refreshSystem())[setting];
     await alertOnError(ev.action, "system setting failed", () =>
-      apply(ev.action, setting, mode),
+      sendSwitch(ev.action, "system", SETTINGS[setting].endpoint, mode, readCurrent),
     );
   }
 }

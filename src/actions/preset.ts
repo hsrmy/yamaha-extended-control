@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { frequencyLabel, toItems } from "../libs/common";
-import { Binder, show } from "../libs/display";
+import { Binder, keyTitle, show } from "../libs/display";
 import { getPresetNumbers, getTunerPresetBands } from "../yxc/client";
 import { Command, sendYxcCommand } from "../yxc/command";
 import { PresetSource, refreshPresets } from "../yxc/events";
@@ -57,10 +57,10 @@ export const presetName = (
 /** The key title: the preset's name when known, otherwise its number. */
 const presetTitle = (presets: PresetState, settings: Partial<PresetParams>): string => {
   const num = Number(settings.num);
-  if (settings.operation === "store") return `Store\nP${num}`;
+  if (settings.operation === "store") return keyTitle("Store", `P${num}`);
 
   const name = presetName(presets, settings, num);
-  return name ? `P${num}\n${name}` : `Preset\n${num}`;
+  return name ? keyTitle(`P${num}`, name) : keyTitle("Preset", num);
 };
 
 /** The command for the key, or undefined if a required setting is missing. */

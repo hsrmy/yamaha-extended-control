@@ -58,13 +58,8 @@ const getFeatures = async (): Promise<GetFeaturesResponse> => {
 /** Zones the device has: "main" followed by "zone2" … up to `zone_num`. */
 export const getZoneIds = async (): Promise<ZoneId[]> => {
   const zoneNum = (await getFeatures()).system?.zone_num ?? 0;
-  const zones: ZoneId[] = ["main"];
-
-  for (let i = 2; i <= zoneNum; i++) {
-    zones.push(`zone${i}` as ZoneId);
-  }
-
-  return zones;
+  const others = numbersUpTo(zoneNum).slice(1).map((n) => `zone${n}` as ZoneId);
+  return ["main", ...others];
 };
 
 export const getInputIds = async (): Promise<string[]> =>
@@ -113,9 +108,8 @@ export const getVolumeSteps = async (zone: ZoneId): Promise<number[]> => {
 };
 
 /** Scene numbers available in a zone, or an empty list if unknown. */
-export const getSceneNumbers = async (zone: ZoneId): Promise<number[]> => {
-  return numbersUpTo((await getZoneFeatures(zone))?.scene_num ?? 0);
-};
+export const getSceneNumbers = async (zone: ZoneId): Promise<number[]> =>
+  numbersUpTo((await getZoneFeatures(zone))?.scene_num ?? 0);
 
 /** Playback sources the device has (tuner, Net/USB, CD). */
 export const getSourceIds = async (): Promise<SourceId[]> => {
@@ -130,9 +124,8 @@ export const getSourceIds = async (): Promise<SourceId[]> => {
 };
 
 /** Preset numbers of a source, from 1 to the number the device reports. */
-export const getPresetNumbers = async (source: "tuner" | "netusb"): Promise<number[]> => {
-  return numbersUpTo((await getFeatures())[source]?.preset.num ?? 0);
-};
+export const getPresetNumbers = async (source: "tuner" | "netusb"): Promise<number[]> =>
+  numbersUpTo((await getFeatures())[source]?.preset.num ?? 0);
 
 /**
  * The `band` values tuner presets are recalled with: "common" when presets

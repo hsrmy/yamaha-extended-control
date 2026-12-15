@@ -77,6 +77,10 @@ const redraw = (changed: Topic): void => {
 
 onStateChange(redraw);
 
+/** A key title: `label` over `value`, or over "-" while the value is not known. */
+export const keyTitle = (label: string, value: string | number | undefined): string =>
+  `${label}\n${value ?? "-"}`;
+
 /** Formats an on/off state, or "-" when it is not known yet. */
 export const onOff = (value: boolean | undefined): string =>
   value === undefined ? "-" : value ? "ON" : "OFF";

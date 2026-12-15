@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
 import { toItems } from "../libs/common";
-import { Binder, show } from "../libs/display";
+import { Binder, keyTitle, show } from "../libs/display";
 import { getSystemRange, valuesInRange } from "../yxc/client";
 import { sendYxcCommand, withParam } from "../yxc/command";
 import { DeviceAction } from "./base";
@@ -19,7 +19,7 @@ const formatDimmer = (value: number | undefined): string =>
 @action({ UUID: "xyz.emradc.yamaha-extended-control.dimmer" })
 export class SetDimmerAction extends DeviceAction<DimmerParams> {
   protected override display(): Binder {
-    return show("system", (state) => `Dimmer\n${formatDimmer(state.dimmer)}`);
+    return show("system", (state) => keyTitle("Dimmer", formatDimmer(state.dimmer)));
   }
 
   protected override datasources() {

@@ -35,6 +35,15 @@ const EVENT_FIELDS = ["power", "volume", "mute", "input"] as const;
 let socket: Socket | undefined;
 let keepAlive: ReturnType<typeof setInterval> | undefined;
 
+/** GETs a status path; undefined (and logged) when the device rejects it. */
+const fetchStatus = async <T extends BaseResponse>(path: string): Promise<T | undefined> => {
+  const res = await yxcGet<T>(path);
+  if (res.response_code === 0) return res;
+
+  streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
+  return undefined;
+};
+
 /**
  * GETs a status path, stores the result under `topic`, and returns the
  * topic's state. If the device rejects the request, the previous state is
@@ -44,14 +53,8 @@ const refresh = async <K extends Topic>(
   topic: K,
   path: string,
 ): Promise<TopicState[K]> => {
-  const res = await yxcGet<BaseResponse & TopicState[K]>(path);
-
-  if (res.response_code === 0) {
-    updateState(topic, res);
-  } else {
-    streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
-  }
-
+  const res = await fetchStatus<BaseResponse & TopicState[K]>(path);
+  if (res) updateState(topic, res);
   return getState(topic);
 };
 
@@ -70,29 +73,23 @@ export const refreshSystem = (): Promise<SystemState> =>
 /** Sources that have presets. */
 export type PresetSource = "tuner" | "netusb";
 
-const PRESET_SOURCES: readonly SourceId[] = ["tuner", "netusb"];
+const PRESET_SOURCES: readonly PresetSource[] = ["netusb", "tuner"];
+
+const PLAYBACK_SOURCES: readonly SourceId[] = ["netusb", "tuner", "cd"];
 
 const isPresetSource = (source: SourceId): source is PresetSource =>
-  PRESET_SOURCES.includes(source);
+  (PRESET_SOURCES as readonly SourceId[]).includes(source);
 
 const fetchTunerPresets = async (band: string): Promise<TunerPresetItem[] | undefined> => {
-  const path = `/v1/tuner/getPresetInfo?band=${band}`;
-  const res = await yxcGet<GetTunerPresetInfoResponse>(path);
-  if (res.response_code === 0) return res.preset_info ?? [];
-  streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
-  return undefined;
+  const res = await fetchStatus<GetTunerPresetInfoResponse>(`/v1/tuner/getPresetInfo?band=${band}`);
+  return res && (res.preset_info ?? []);
 };
 
 /** Fetches the preset names of a source (every preset band of the tuner) and returns them. */
 export const refreshPresets = async (source: PresetSource): Promise<PresetState> => {
   if (source === "netusb") {
-    const path = "/v1/netusb/getPresetInfo";
-    const res = await yxcGet<GetNetusbPresetInfoResponse>(path);
-    if (res.response_code === 0) {
-      updateState("presets", { netusb: res.preset_info ?? [] });
-    } else {
-      streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
-    }
+    const res = await fetchStatus<GetNetusbPresetInfoResponse>("/v1/netusb/getPresetInfo");
+    if (res) updateState("presets", { netusb: res.preset_info ?? [] });
     return getState("presets");
   }
 
@@ -112,17 +109,13 @@ const byId = (items: NameTextItem[] | undefined): Partial<Record<string, string>
 
 /** Fetches the zone, input and sound program names set on the device, and returns them. */
 export const refreshNames = async (): Promise<NameState> => {
-  const path = "/v1/system/getNameText";
-  const res = await yxcGet<GetNameTextResponse>(path);
-
-  if (res.response_code === 0) {
+  const res = await fetchStatus<GetNameTextResponse>("/v1/system/getNameText");
+  if (res) {
     updateState("names", {
       zone: byId(res.zone_list),
       input: byId(res.input_list),
       sound_program: byId(res.sound_program_list),
     });
-  } else {
-    streamDeck.logger.error("status request failed", { path, response_code: res.response_code });
   }
   return getState("names");
 };
@@ -186,21 +179,16 @@ const handleSourceEvents = (data: EventData): void => {
 
   // Playback details are not in the events, so pull them when they change.
   // play_time updates (every second during playback) are ignored.
-  const updated: SourceId[] = [];
-  if (data.netusb?.play_info_updated) updated.push("netusb");
-  if (data.tuner?.play_info_updated) updated.push("tuner");
-  if (data.cd?.play_info_updated) updated.push("cd");
-
-  for (const source of updated) {
-    refreshSource(source).catch(logged("refresh after event failed", { source }));
+  for (const source of PLAYBACK_SOURCES) {
+    if (data[source]?.play_info_updated) {
+      refreshSource(source).catch(logged("refresh after event failed", { source }));
+    }
   }
 
-  const presetsUpdated: PresetSource[] = [];
-  if (data.netusb?.preset_info_updated) presetsUpdated.push("netusb");
-  if (data.tuner?.preset_info_updated) presetsUpdated.push("tuner");
-
-  for (const source of presetsUpdated) {
-    refreshPresets(source).catch(logged("refresh after event failed", { presets: source }));
+  for (const source of PRESET_SOURCES) {
+    if (data[source]?.preset_info_updated) {
+      refreshPresets(source).catch(logged("refresh after event failed", { presets: source }));
+    }
   }
 };
 

@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toItems, toPascalCase } from "../libs/common";
-import type { Render } from "../libs/display";
+import { keyTitle, Render } from "../libs/display";
 import { getZoneFeatures, getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
@@ -45,7 +45,7 @@ export class SetActualVolumeAction extends ZoneAction<VolumeSetParams> {
   protected override render(): Render {
     return (state) => {
       const volume = state.actual_volume;
-      return `Volume\n${volume ? `${volume.value} ${volume.unit}`.trim() : "-"}`;
+      return keyTitle("Volume", volume && `${volume.value} ${volume.unit}`.trim());
     };
   }
 

@@ -2,7 +2,7 @@ import { action, KeyDownEvent, KeyUpEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
 import { toItems, toPascalCase } from "../libs/common";
-import { Binder, show } from "../libs/display";
+import { Binder, keyTitle, show } from "../libs/display";
 import { Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { DeviceAction } from "./base";
 
@@ -128,11 +128,15 @@ const COMMAND_IDS = Object.keys(COMMANDS) as CommandId[];
 const sourceOf = (settings?: Partial<PlaybackParams>): PlaybackSource =>
   settings?.source ?? "netusb";
 
+const defOf = (id: CommandId): CommandDef => COMMANDS[id];
+
+const appliesTo = (id: CommandId, source: PlaybackSource): boolean =>
+  defOf(id).sources.includes(source);
+
 /** The key's command, or undefined if it does not apply to the chosen source. */
-const commandOf = (settings?: Partial<PlaybackParams>): CommandId | undefined => {
+const commandOf = (settings?: Partial<PlaybackParams>): CommandDef | undefined => {
   const command = settings?.command ?? "play_pause";
-  const sources: readonly PlaybackSource[] = COMMANDS[command].sources;
-  return sources.includes(sourceOf(settings)) ? command : undefined;
+  return appliesTo(command, sourceOf(settings)) ? defOf(command) : undefined;
 };
 
 /** Feedback that only reports failures, for the first half of a held command. */
@@ -144,11 +148,11 @@ const alertOnly = (feedback: CommandFeedback): CommandFeedback => ({
 @action({ UUID: "xyz.emradc.yamaha-extended-control.playback" })
 export class PlaybackAction extends DeviceAction<PlaybackParams> {
   protected override display(settings: Partial<PlaybackParams>): Binder | undefined {
-    const command = commandOf(settings);
-    if (!command) return undefined;
+    const def = commandOf(settings);
+    if (!def) return undefined;
 
-    const { label, status } = COMMANDS[command] as CommandDef;
-    return show(sourceOf(settings), (state) => `${label}\n${status(state) ?? "-"}`);
+    const { label, status } = def;
+    return show(sourceOf(settings), (state) => keyTitle(label, status(state)));
   }
 
   protected override datasources() {
@@ -157,25 +161,21 @@ export class PlaybackAction extends DeviceAction<PlaybackParams> {
       // Commands differ by source (e.g. the tray is CD only).
       getPlaybackCommands: (settings: Partial<PlaybackParams>) => {
         const source = sourceOf(settings);
-        const ids = COMMAND_IDS.filter((id) =>
-          (COMMANDS[id].sources as readonly PlaybackSource[]).includes(source),
-        );
+        const ids = COMMAND_IDS.filter((id) => appliesTo(id, source));
         return toItems(ids, (id) => COMMANDS[id].label);
       },
     };
   }
 
   override async onKeyDown(ev: KeyDownEvent<PlaybackParams>): Promise<void> {
-    const command = commandOf(ev.payload.settings);
-    const def: CommandDef | undefined = command && COMMANDS[command];
+    const def = commandOf(ev.payload.settings);
     // A held command reports OK when it is released.
     const feedback = def?.release ? alertOnly(ev.action) : ev.action;
     await sendYxcCommand(feedback, sourceOf(ev.payload.settings), def?.press);
   }
 
   override async onKeyUp(ev: KeyUpEvent<PlaybackParams>): Promise<void> {
-    const command = commandOf(ev.payload.settings);
-    const release = command ? (COMMANDS[command] as CommandDef).release : undefined;
+    const release = commandOf(ev.payload.settings)?.release;
     if (!release) return;
 
     await sendYxcCommand(ev.action, sourceOf(ev.payload.settings), release);

@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
 import { frequencyLabel, toItems } from "../libs/common";
-import { Binder, show } from "../libs/display";
+import { Binder, keyTitle, show } from "../libs/display";
 import { alertOnError, Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshSource } from "../yxc/events";
 import type { TunerState } from "../yxc/state";
@@ -79,7 +79,7 @@ const run = async (feedback: CommandFeedback, id: CommandId): Promise<void> => {
 export class TunerAction extends DeviceAction<TunerParams> {
   protected override display(settings: Partial<TunerParams>): Binder {
     const { label } = COMMANDS[commandOf(settings)];
-    return show("tuner", (state) => `${label}\n${station(state)}`);
+    return show("tuner", (state) => keyTitle(label, station(state)));
   }
 
   protected override datasources() {

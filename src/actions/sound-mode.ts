@@ -2,7 +2,7 @@ import { action, DidReceiveSettingsEvent, KeyDownEvent } from "@elgato/streamdec
 
 import type { ZoneFeatures, ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
-import type { Render } from "../libs/display";
+import { keyTitle, Render } from "../libs/display";
 import { getZoneFeatures } from "../yxc/client";
 import { sendYxcCommand, withParam } from "../yxc/command";
 import type { ZoneState } from "../yxc/state";
@@ -98,7 +98,7 @@ const isValueOfTarget = async (settings: Partial<SoundModeParams>, mode: string)
 export class SoundModeAction extends ZoneAction<SoundModeParams> {
   protected override render(settings: Partial<SoundModeParams>): Render {
     const { label, read }: TargetDef = TARGETS[targetOf(settings)];
-    return (state) => `${label}\n${read(state) ?? "-"}`;
+    return (state) => keyTitle(label, read(state));
   }
 
   protected override datasources() {

@@ -2,13 +2,13 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { VolumeAction, ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
-import { IsOn, onOff, Render } from "../libs/display";
+import { IsOn, keyTitle, onOff, Render } from "../libs/display";
 import { getVolumeSteps } from "../yxc/client";
 import { alertOnError, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import type { ZoneState } from "../yxc/state";
 import { ZoneAction, zoneOf } from "./base";
-import { switchCommand } from "./switch";
+import { sendSwitch } from "./switch";
 
 const VOLUME_ACTIONS: VolumeAction[] = ["up", "down"];
 const MUTE_ACTIONS = ["true", "false", "toggle"] as const;
@@ -33,7 +33,7 @@ const MUTE_LABELS: Record<MuteMode, string> = { true: "Mute", false: "Unmute", t
 @action({ UUID: "xyz.emradc.yamaha-extended-control.volume" })
 export class SetVolumeAction extends ZoneAction<VolumeActionParams> {
   protected override render(): Render {
-    return (state) => `Volume\n${state.volume ?? "-"}`;
+    return (state) => keyTitle("Volume", state.volume);
   }
 
   protected override datasources() {
@@ -60,7 +60,7 @@ export class SetVolumeAction extends ZoneAction<VolumeActionParams> {
 @action({ UUID: "xyz.emradc.yamaha-extended-control.mute" })
 export class SetMuteAction extends ZoneAction<MuteActionParams> {
   protected override render(): Render {
-    return (state) => `Mute\n${onOff(state.mute)}`;
+    return (state) => keyTitle("Mute", onOff(state.mute));
   }
 
   /** The "on" image means muted. */
@@ -77,9 +77,9 @@ export class SetMuteAction extends ZoneAction<MuteActionParams> {
     const action = ev.payload.settings?.action ?? "true";
     const mode = action === "toggle" ? "toggle" : action === "true" ? "on" : "off";
 
-    await alertOnError(ev.action, "mute failed", async () => {
-      const readCurrent = async () => (await refreshZone(zone)).mute;
-      await sendYxcCommand(ev.action, zone, await switchCommand("setMute", mode, readCurrent));
-    });
+    const readCurrent = async () => (await refreshZone(zone)).mute;
+    await alertOnError(ev.action, "mute failed", () =>
+      sendSwitch(ev.action, zone, "setMute", mode, readCurrent),
+    );
   }
 }

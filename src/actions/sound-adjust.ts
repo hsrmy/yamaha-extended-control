@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
-import type { Render } from "../libs/display";
+import { keyTitle, Render } from "../libs/display";
 import { getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
@@ -130,7 +130,7 @@ const adjust = async (
 export class SoundAdjustAction extends ZoneAction<SoundAdjustParams> {
   protected override render(settings: Partial<SoundAdjustParams>): Render {
     const { label, read } = PARAMETERS[parameterOf(settings)];
-    return (state) => `${label}\n${read(state) ?? "-"}`;
+    return (state) => keyTitle(label, read(state));
   }
 
   protected override datasources() {

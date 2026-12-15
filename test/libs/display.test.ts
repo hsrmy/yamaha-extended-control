@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { onOff, show, unbindDisplay } from "../../src/libs/display";
+import { keyTitle, onOff, show, unbindDisplay } from "../../src/libs/display";
 import { updateState } from "../../src/yxc/state";
 import { fakeKey, lastState, lastTitle } from "../helpers";
 
@@ -81,6 +81,17 @@ describe("show with isOn", () => {
 
     expect(lastTitle(key)).toBe("Mute");
     expect(key.action.setState).not.toHaveBeenCalled();
+  });
+});
+
+describe("keyTitle", () => {
+  it.each([
+    ["on", "Power\non"],
+    [0, "Power\n0"],
+    ["", "Power\n"],
+    [undefined, "Power\n-"],
+  ] as const)("shows %j as %j", (value, expected) => {
+    expect(keyTitle("Power", value)).toBe(expected);
   });
 });
 

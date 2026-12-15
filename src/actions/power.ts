@@ -2,7 +2,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { PowerAction, ZoneId } from "../types/yxc";
 import { toItems } from "../libs/common";
-import type { IsOn, Render } from "../libs/display";
+import { IsOn, keyTitle, Render } from "../libs/display";
 import type { ZoneState } from "../yxc/state";
 import { sendYxcCommand } from "../yxc/command";
 import { ZoneAction, zoneOf } from "./base";
@@ -17,7 +17,7 @@ type PowerActionParams = {
 @action({ UUID: "xyz.emradc.yamaha-extended-control.power" })
 export class SetPowerAction extends ZoneAction<PowerActionParams> {
   protected override render(): Render {
-    return (state) => `Power\n${state.power ?? "-"}`;
+    return (state) => keyTitle("Power", state.power);
   }
 
   protected override isOn(): IsOn<ZoneState> {
