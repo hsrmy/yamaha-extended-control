@@ -1,5 +1,6 @@
 import streamDeck from "@elgato/streamdeck";
 
+import type { GlobalSettings } from "../types/settings";
 import type {
   GetFeaturesResponse,
   GetSoundProgramListResponse,
@@ -22,7 +23,7 @@ const APP_HEADERS = {
 };
 
 const getEndpoint = async (): Promise<string> => {
-  const { ipAddress, port } = await streamDeck.settings.getGlobalSettings();
+  const { ipAddress, port } = await streamDeck.settings.getGlobalSettings<GlobalSettings>();
   const host = Number(port) === 80 ? ipAddress : `${ipAddress}:${port}`;
   return `http://${host}/YamahaExtendedControl`;
 };

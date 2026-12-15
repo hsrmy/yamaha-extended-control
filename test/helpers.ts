@@ -15,7 +15,7 @@ export const mockDevice = (responses: Record<string, unknown> = {}) => {
   const requests: Recorded[] = [];
 
   jest.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-    const url = String(input);
+    const url = input instanceof Request ? input.url : input.toString();
     const path = url.startsWith(BASE_URL) ? url.slice(BASE_URL.length) : url;
     requests.push({ path, headers: (init?.headers ?? {}) as Record<string, string> });
 

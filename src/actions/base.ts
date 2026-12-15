@@ -135,7 +135,7 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
 
     try {
       const items = await source(settings);
-      streamDeck.ui.sendToPropertyInspector({
+      await streamDeck.ui.sendToPropertyInspector({
         event,
         items: items.length > 0 ? items : [NOT_AVAILABLE],
       });

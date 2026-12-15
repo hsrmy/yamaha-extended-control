@@ -41,13 +41,13 @@ describe("DeviceAction display", () => {
     expect(lastTitle(key)).toBe("Volume\n70");
   });
 
-  it("follows the new zone when the settings change", () => {
+  it("follows the new zone when the settings change", async () => {
     const action = new SetVolumeAction();
     const key = fakeKey({ zone: "main" }, "base-3");
     appear(action, key);
 
     const changed = { action: key.action, payload: { settings: { zone: "zone3" } } };
-    action.onDidReceiveSettings(changed as never);
+    await action.onDidReceiveSettings(changed as never);
     updateState("zone3", { volume: 5 });
 
     expect(lastTitle(key)).toBe("Volume\n5");
