@@ -14,6 +14,8 @@ type PlayInfo = {
   repeat?: string;
   shuffle?: string;
   device_status?: string;
+  repeat_available?: readonly string[];
+  shuffle_available?: readonly string[];
 };
 
 type CommandDef = {
@@ -31,12 +33,18 @@ const BOTH = ["netusb", "cd"] as const;
 const playing = (s: PlayInfo) => s.playback;
 const setPlayback = (playback: string): Command => ({ name: "setPlayback", params: { playback } });
 
+// With AirPlay the receiver reports an empty *_available list and always "off",
+// even though toggling still reaches the sender (e.g. the iPhone); showing that
+// "off" would contradict the sender, so the state is shown as unknown instead.
+const repeatOf = (s: PlayInfo) => (s.repeat_available?.length === 0 ? undefined : s.repeat);
+const shuffleOf = (s: PlayInfo) => (s.shuffle_available?.length === 0 ? undefined : s.shuffle);
+
 /** A command that sets the repeat mode (API version 1.19 or later). */
 const repeatMode = (mode: string, sources: readonly PlaybackSource[] = BOTH): CommandDef => ({
   label: `Repeat ${toPascalCase(mode)}`,
   sources,
   press: { name: "setRepeat", params: { mode } },
-  status: (s) => s.repeat,
+  status: repeatOf,
 });
 
 /** A command that sets the shuffle mode (API version 1.19 or later). */
@@ -44,7 +52,7 @@ const shuffleMode = (mode: string, sources: readonly PlaybackSource[] = BOTH): C
   label: `Shuffle ${toPascalCase(mode)}`,
   sources,
   press: { name: "setShuffle", params: { mode } },
-  status: (s) => s.shuffle,
+  status: shuffleOf,
 });
 
 const COMMANDS = {
@@ -82,13 +90,13 @@ const COMMANDS = {
     label: "Repeat",
     sources: BOTH,
     press: { name: "toggleRepeat" },
-    status: (s) => s.repeat,
+    status: repeatOf,
   },
   shuffle: {
     label: "Shuffle",
     sources: BOTH,
     press: { name: "toggleShuffle" },
-    status: (s) => s.shuffle,
+    status: shuffleOf,
   },
   tray: {
     label: "Tray",
