@@ -33,11 +33,36 @@ A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha 
 
 All actions support multi-zone devices (main, zone2, zone3, …).
 
-Keys show the current state of the device (power, volume, input, playback status, tuner station, and so on). Power, Mute, Zone Feature, and System Setting keys also switch between a bright "on" image and a dim "off" image; you can replace either image per state in Stream Deck. To use your own title instead of the state, check "Don't show the device state" in the key's settings; the on and off images still follow the device. Zone, input, and sound program choices in the settings, and the Sound Program key, use the names set on the device (e.g. "Living Room", "BD Player"). The plugin listens for YXC event notifications on UDP port **41100**, so the device must be able to send packets to your computer on that port.
+### Key display
 
-A key shows a check mark when the device accepts its command, but the device sometimes accepts a command without changing anything. For example, Enhancer does not change while Pure Direct is on, the screen display setting has no effect on HDMI inputs, Net Radio cannot be paused, storing a preset while nothing is playing stores nothing, fast forward and rewind have no effect on AirPlay, and zone2 does not turn on when it is Zone B and no speakers are assigned to Zone B. With AirPlay the device cannot report repeat and shuffle either, so those keys show "-" instead of the mode. Keys that set a mode, such as Repeat One or Shuffle Off, are rejected with AirPlay; use Repeat and Shuffle, which toggle, instead. If a key shows a check mark but nothing changes, check the device's current mode and input.
+- Keys show the current state of the device: power, volume, input, playback status, tuner station, and so on.
+- Power, Mute, Zone Feature, and System Setting keys switch between a bright "on" image and a dim "off" image. You can replace either image per state in Stream Deck.
+- To use your own title instead of the state, check **Don't show the device state** in the key's settings. The on and off images still follow the device.
+- Zone, input, and sound program choices in the settings, and the Input and Sound Program keys, use the names set on the device (e.g. "Living Room", "BD Player").
+- The plugin listens for YXC event notifications on UDP port **41100**, so keys follow changes made with the remote or other apps. The device must be able to send packets to your computer on that port.
 
-Choices the device does not have, such as features the model lacks, are left out of the settings. When the device has none at all, the list shows "Not available on this device".
+### Settings
+
+- Only the choices the device has are offered; features the model lacks are left out.
+- When the device has none at all, the list shows "Not available on this device".
+
+### When a key shows a check mark but nothing changes
+
+A check mark means the device accepted the command. The device sometimes accepts a command without changing anything, for example:
+
+- Enhancer does not change while Pure Direct is on.
+- The screen display setting has no effect on HDMI inputs.
+- Net Radio cannot be paused.
+- Storing a preset while nothing is playing stores nothing.
+- zone2 does not turn on when it is Zone B and no speakers are assigned to Zone B.
+
+If this happens, check the device's current mode and input.
+
+### AirPlay
+
+- Fast forward and rewind have no effect.
+- The device cannot report repeat and shuffle, so those keys show "-" instead of the mode.
+- Repeat and Shuffle, which toggle, work. Keys that set a mode, such as Repeat One or Shuffle Off, are rejected by the device.
 
 ## Requirements
 
@@ -45,7 +70,17 @@ Choices the device does not have, such as features the model lacks, are left out
 - macOS **12** or later / Windows **10** or later
 - A Yamaha AV receiver with YXC (Extended Control) support on the local network
 
-Tested with a Stream Deck MK.2 on Stream Deck software 8.0.0 (24582) and a Yamaha RX-V4A (firmware 1.80). Not yet tested on a real device: zone2 (on the RX-V4A it is Zone B, which had no speakers assigned), AM seek (no AM antenna), playback from USB and CD, and features the RX-V4A does not have, such as DAB, Dimmer, Speaker Pattern and other zones.
+Tested with:
+
+- Stream Deck MK.2, Stream Deck software 8.0.0 (24582)
+- Yamaha RX-V4A, firmware 1.80
+
+Not yet tested on a real device:
+
+- zone2 (on the RX-V4A it is Zone B, which had no speakers assigned)
+- AM seek (no AM antenna)
+- Playback from USB and CD
+- Features the RX-V4A does not have, such as DAB, Dimmer, Speaker Pattern, and zones other than zone2
 
 ## Installation
 
