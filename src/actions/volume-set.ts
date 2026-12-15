@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
-import { toItems } from "../libs/common";
+import { toItems, toPascalCase } from "../libs/common";
 import type { Render } from "../libs/display";
 import { getZoneFeatures, getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
@@ -37,6 +37,8 @@ const setVolume = async (
   await sendYxcCommand(feedback, zone, { name: "setActualVolume", params: { mode, value } });
 };
 
+const VOLUME_MODE_LABELS: Partial<Record<string, string>> = { db: "dB", numeric: "Numeric" };
+
 /** Sets a zone's volume to a fixed value in the unit the device shows (e.g. dB). */
 @action({ UUID: "xyz.emradc.yamaha-extended-control.volume-set" })
 export class SetActualVolumeAction extends ZoneAction<VolumeSetParams> {
@@ -50,7 +52,10 @@ export class SetActualVolumeAction extends ZoneAction<VolumeSetParams> {
   protected override datasources() {
     return {
       getVolumeModes: async (settings: Partial<VolumeSetParams>) =>
-        toItems((await getZoneFeatures(zoneOf(settings)))?.actual_volume_mode_list ?? []),
+        toItems(
+          (await getZoneFeatures(zoneOf(settings)))?.actual_volume_mode_list ?? [],
+          (mode) => VOLUME_MODE_LABELS[mode] ?? toPascalCase(mode),
+        ),
     };
   }
 

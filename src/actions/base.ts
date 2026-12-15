@@ -8,10 +8,10 @@ import streamDeck, {
 import type { JsonObject, JsonValue } from "@elgato/utils";
 
 import type { Item } from "../types/sdpi";
-import type { ZoneId } from "../types/yxc";
+import type { ZoneFeatures, ZoneId } from "../types/yxc";
 import { eventOf, toNamedItems } from "../libs/common";
 import { Binder, IsOn, Render, show, unbindDisplay } from "../libs/display";
-import { getZoneIds } from "../yxc/client";
+import { getZoneFeatures, getZoneIds } from "../yxc/client";
 import { refreshNames } from "../yxc/events";
 import { getState } from "../yxc/state";
 import type { ZoneState } from "../yxc/state";
@@ -22,6 +22,16 @@ export type ZoneSettings = JsonObject & { zone: ZoneId };
 /** Builds the options of one Property Inspector dropdown from the key's settings. */
 export type Datasource<T> = (settings: Partial<T>) => Item[] | Promise<Item[]>;
 
+/**
+ * Shown, and not selectable, in a dropdown the device has nothing for (e.g.
+ * a dimmer on a model without one), so it does not look like a failed load.
+ */
+export const NOT_AVAILABLE: Item = {
+  label: "Not available on this device",
+  value: "",
+  disabled: true,
+};
+
 /** The zone a key controls; "main" until one is chosen. */
 export const zoneOf = (settings?: { zone?: ZoneId }): ZoneId => settings?.zone ?? "main";
 
@@ -30,6 +40,23 @@ export const zoneOf = (settings?: { zone?: ZoneId }): ZoneId => settings?.zone ?
  * the last known names if they cannot be loaded.
  */
 export const currentNames = () => refreshNames().catch(() => getState("names"));
+
+const inFuncList = (features: ZoneFeatures, id: string): boolean =>
+  (features.func_list as readonly string[] | undefined)?.includes(id) ?? true;
+
+/**
+ * The `ids` the zone supports, by default those in its func_list, so a list
+ * does not offer what the model rejects. All of them when the device cannot
+ * be asked or does not describe the zone, so a key can still be set up.
+ */
+export const supportedOnly = async <I extends string>(
+  zone: ZoneId,
+  ids: readonly I[],
+  supports: (features: ZoneFeatures, id: I) => boolean = inFuncList,
+): Promise<I[]> => {
+  const features = await getZoneFeatures(zone).catch(() => undefined);
+  return features ? ids.filter((id) => supports(features, id)) : [...ids];
+};
 
 /** Zones labelled with their room names, e.g. "Living Room". */
 const zoneItems = async (): Promise<Item[]> =>
@@ -51,15 +78,38 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
     return {};
   }
 
+  /**
+   * Datasources whose items depend on other settings of the key, each with
+   * the settings it depends on. An open dropdown does not ask again when
+   * those change, so their items are sent again.
+   */
+  protected dependentDatasources(): Partial<Record<string, readonly (keyof T & string)[]>> {
+    return {};
+  }
+
+  /** The settings each key had last, to tell which of them changed. */
+  private readonly lastSettings = new Map<string, Partial<T>>();
+
   override onWillAppear(ev: WillAppearEvent<T>): void {
+    this.lastSettings.set(ev.action.id, ev.payload.settings);
     this.bind(ev.action, ev.payload.settings);
   }
 
-  override onDidReceiveSettings(ev: DidReceiveSettingsEvent<T>): void {
-    this.bind(ev.action, ev.payload.settings);
+  override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<T>): Promise<void> {
+    const { settings } = ev.payload;
+    this.bind(ev.action, settings);
+
+    const previous: Partial<T> = this.lastSettings.get(ev.action.id) ?? {};
+    this.lastSettings.set(ev.action.id, settings);
+
+    const stale = Object.entries(this.dependentDatasources())
+      .filter(([, keys]) => keys?.some((key) => previous[key] !== settings[key]))
+      .map(([event]) => event);
+    await Promise.all(stale.map((event) => this.sendItems(event, settings)));
   }
 
   override onWillDisappear(ev: WillDisappearEvent<T>): void {
+    this.lastSettings.delete(ev.action.id);
     unbindDisplay(ev.action.id);
   }
 
@@ -67,13 +117,25 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
     const event = eventOf(ev.payload);
     if (!event) return;
 
+    // Some lists depend on choices made on this key (e.g. its zone).
+    await this.sendItems(event, await ev.action.getSettings());
+  }
+
+  /**
+   * Sends the items of the datasource `event` to the Property Inspector.
+   * Dropdowns with `hot-reload` replace their items with them, so call this
+   * when a choice the list depends on changes.
+   */
+  protected async sendItems(event: string, settings: Partial<T>): Promise<void> {
     const source = event === "getZones" ? zoneItems : this.datasources()[event];
     if (!source) return;
 
     try {
-      // Some lists depend on choices made on this key (e.g. its zone).
-      const settings = await ev.action.getSettings();
-      streamDeck.ui.sendToPropertyInspector({ event, items: await source(settings) });
+      const items = await source(settings);
+      streamDeck.ui.sendToPropertyInspector({
+        event,
+        items: items.length > 0 ? items : [NOT_AVAILABLE],
+      });
     } catch (error) {
       streamDeck.logger.error(`${event} failed`, error);
     }

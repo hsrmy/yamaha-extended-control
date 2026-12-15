@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@jest/globals";
 import streamDeck from "@elgato/streamdeck";
 
+import { NOT_AVAILABLE } from "../../src/actions/base";
 import { SystemSettingAction } from "../../src/actions/system-setting";
 import { SetDimmerAction } from "../../src/actions/dimmer";
 import { SetSpeakerPatternAction } from "../../src/actions/speaker-pattern";
@@ -132,9 +133,9 @@ describe("SetDimmerAction", () => {
     ]);
   });
 
-  it("lists nothing for a device without a dimmer", async () => {
+  it("shows that a device without a dimmer has no values", async () => {
     mockDevice({ "/v1/system/getFeatures": features({ system: { zone_num: 1, input_list: [] } }) });
-    expect(await askItems(new SetDimmerAction(), "getDimmerValues")).toEqual([]);
+    expect(await askItems(new SetDimmerAction(), "getDimmerValues")).toEqual([NOT_AVAILABLE]);
   });
 
   it.each([

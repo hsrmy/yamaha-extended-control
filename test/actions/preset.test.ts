@@ -1,4 +1,5 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
+import streamDeck from "@elgato/streamdeck";
 
 import { presetName, RecallPresetAction } from "../../src/actions/preset";
 import { updateState } from "../../src/yxc/state";
@@ -45,7 +46,7 @@ describe("RecallPresetAction", () => {
     ]);
   });
 
-  it("lists tuner bands, and none for Net/USB", async () => {
+  it("lists tuner bands, and says Net/USB does not use them", async () => {
     mockDevice({ "/v1/system/getFeatures": features() });
     const action = new RecallPresetAction();
 
@@ -53,7 +54,9 @@ describe("RecallPresetAction", () => {
       { label: "AM", value: "am" },
       { label: "FM", value: "fm" },
     ]);
-    expect(await askItems(action, "getPresetBands", { source: "netusb" })).toEqual([]);
+    expect(await askItems(action, "getPresetBands", { source: "netusb" })).toEqual([
+      { label: "Not used for Net/USB", value: "", disabled: true },
+    ]);
   });
 
   it("lists preset numbers for the chosen source", async () => {
@@ -90,6 +93,36 @@ describe("RecallPresetAction", () => {
       { label: "2: (empty)", value: "2" },
       { label: "3: server", value: "3" },
     ]);
+  });
+});
+
+describe("preset lists when the key's settings change", () => {
+  /** The datasource events sent to the Property Inspector after `settings` arrive. */
+  const sentAfter = async (action: RecallPresetAction, settings: object): Promise<string[]> => {
+    const send = jest.mocked(streamDeck.ui.sendToPropertyInspector);
+    send.mockClear();
+    await action.onDidReceiveSettings(fakeKey(settings, "preset-lists") as never);
+    return send.mock.calls.map(([payload]) => (payload as { event: string }).event).sort();
+  };
+
+  it("sends the bands and numbers again when the source changes, and only then", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+    const action = new RecallPresetAction();
+    action.onWillAppear(fakeKey({ zone: "main", source: "tuner" }, "preset-lists") as never);
+
+    expect(await sentAfter(action, { zone: "main", source: "netusb" })).toEqual([
+      "getPresetBands",
+      "getPresetNumbers",
+    ]);
+    expect(await sentAfter(action, { zone: "main", source: "netusb", num: "1" })).toEqual([]);
+  });
+
+  it("sends the numbers again when the band changes", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+    const action = new RecallPresetAction();
+    action.onWillAppear(fakeKey({ source: "tuner", band: "am" }, "preset-lists") as never);
+
+    expect(await sentAfter(action, { source: "tuner", band: "fm" })).toEqual(["getPresetNumbers"]);
   });
 });
 

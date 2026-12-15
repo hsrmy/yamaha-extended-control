@@ -7,7 +7,7 @@ import { getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import type { ZoneState } from "../yxc/state";
-import { ZoneAction, zoneOf } from "./base";
+import { supportedOnly, ZoneAction, zoneOf } from "./base";
 
 type ParameterDef = {
   label: string;
@@ -135,7 +135,14 @@ export class SoundAdjustAction extends ZoneAction<SoundAdjustParams> {
 
   protected override datasources() {
     return {
-      getSoundParameters: () => toItems(PARAMETER_IDS, (id) => PARAMETERS[id].label),
+      // A value can only be stepped when the device reports its range.
+      getSoundParameters: async (settings: Partial<SoundAdjustParams>) =>
+        toItems(
+          await supportedOnly(zoneOf(settings), PARAMETER_IDS, (features, id) =>
+            features.range_step.some((range) => range.id === PARAMETERS[id].range),
+          ),
+          (id) => PARAMETERS[id].label,
+        ),
       getAdjustDirections: () => toItems(DIRECTIONS),
     };
   }

@@ -4,6 +4,7 @@ import { RemoteKeyAction } from "../../src/actions/remote";
 import { SetActualVolumeAction } from "../../src/actions/volume-set";
 import { updateState } from "../../src/yxc/state";
 import { askItems, fakeKey, features, lastTitle, mockDevice, press } from "../helpers";
+import { NOT_AVAILABLE } from "../../src/actions/base";
 
 describe("RemoteKeyAction", () => {
   it.each([
@@ -44,7 +45,7 @@ describe("RemoteKeyAction", () => {
       { label: "Menu: OnScreen", value: "menu:on_screen" },
       { label: "Menu: TopMenu", value: "menu:top_menu" },
     ]);
-    expect(await askItems(action, "getRemoteKeys", { zone: "zone2" })).toEqual([]);
+    expect(await askItems(action, "getRemoteKeys", { zone: "zone2" })).toEqual([NOT_AVAILABLE]);
   });
 });
 
@@ -86,7 +87,7 @@ describe("SetActualVolumeAction", () => {
     device();
     expect(await askItems(new SetActualVolumeAction(), "getVolumeModes", { zone: "main" })).toEqual(
       [
-        { label: "Db", value: "db" },
+        { label: "dB", value: "db" },
         { label: "Numeric", value: "numeric" },
       ],
     );

@@ -17,7 +17,7 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 | **Volume Set** | 音量を dB または表示値で指定（例: -30.5 dB） |
 | **Mute** | ミュートのオン・オフ・トグル |
 | **Input** | 入力ソースの切り替え。Net/USB 系の入力で自動再生しないようにもできます（API 1.12 以降） |
-| **Zone Feature** | Direct、Pure Direct、Enhancer、3D Surround、Clear Voice、Bass Extension、画面表示をオン・オフ・トグル |
+| **Zone Feature** | Direct、Pure Direct、Enhancer、3D Surround、Clear Voice、Bass Extension、Extra Bass、Adaptive DRC、画面表示をオン・オフ・トグル。選択肢には機種が対応している機能だけを表示 |
 | **Sleep** | スリープタイマーの設定（オフ、30、60、90、120 分） |
 | **Sound Program** | サウンドプログラムの選択 |
 | **Scene** | シーンの呼び出し |
@@ -35,11 +35,17 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 
 ボタンには、アンプの現在の状態（電源、音量、入力、再生状態、受信中の局など）が表示されます。Power、Mute、Zone Feature、System Setting のボタンは、オンのときは明るい画像、オフのときは暗い画像に切り替わります。どちらの画像も Stream Deck 側で状態ごとに差し替えられます。設定画面のゾーン・入力・サウンドプログラムの選択肢と、Sound Program のボタンには、アンプで付けた名前（「Living Room」「BD Player」など）を表示します。プラグインは YXC のイベント通知を UDP ポート **41100** で受信するため、アンプからこのポートへパケットを届けられる必要があります。
 
+ボタンのチェックマークは、アンプがコマンドを受け付けたことを示します。ただし、アンプは受け付けても何も変えないことがあります。たとえば、Pure Direct がオンの間は Enhancer が変わらない、HDMI 入力では画面表示の設定が効かない、Net Radio は一時停止できない、何も再生していないときにプリセットを登録しても何も保存されない、といった場合です。チェックマークが出ても変わらないときは、アンプの今のモードや入力を確認してください。
+
+設定画面の選択肢には、機種が対応していない機能などアンプにないものは出ません。1つもない場合は「Not available on this device」と表示します。
+
 ## 動作要件
 
 - Elgato Stream Deck ソフトウェア **7.1** 以降
 - macOS **12** 以降 / Windows **10** 以降
 - ローカルネットワーク上にYXC対応のYamaha AVアンプ
+
+Stream Deck と Yamaha RX-V4A で動作を確認しています。
 
 ## インストール
 

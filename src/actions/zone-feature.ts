@@ -6,7 +6,7 @@ import { IsOn, onOff, Render } from "../libs/display";
 import type { ZoneState } from "../yxc/state";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
-import { ZoneAction, zoneOf } from "./base";
+import { supportedOnly, ZoneAction, zoneOf } from "./base";
 import { SWITCH_MODES, SwitchMode, switchCommand } from "./switch";
 
 /** On/off sound features that can be switched with a single key. */
@@ -17,6 +17,8 @@ const FEATURES = {
   surround_3d: { label: "3D Surround", endpoint: "set3dSurround" },
   clear_voice: { label: "Clear Voice", endpoint: "setClearVoice" },
   bass_extension: { label: "Bass Extension", endpoint: "setBassExtension" },
+  extra_bass: { label: "Extra Bass", endpoint: "setExtraBass" },
+  adaptive_drc: { label: "Adaptive DRC", endpoint: "setAdaptiveDrc" },
   contents_display: { label: "Screen Display", endpoint: "setContentsDisplay" },
 } as const;
 
@@ -58,7 +60,11 @@ export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
 
   protected override datasources() {
     return {
-      getZoneFeatures: () => toItems(FEATURE_IDS, (feature) => FEATURES[feature].label),
+      getZoneFeatures: async (settings: Partial<ZoneFeatureParams>) =>
+        toItems(
+          await supportedOnly(zoneOf(settings), FEATURE_IDS),
+          (feature) => FEATURES[feature].label,
+        ),
       getZoneFeatureModes: () => toItems(SWITCH_MODES),
     };
   }

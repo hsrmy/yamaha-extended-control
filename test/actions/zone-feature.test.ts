@@ -2,7 +2,7 @@ import { describe, expect, it } from "@jest/globals";
 import streamDeck from "@elgato/streamdeck";
 
 import { ZoneFeatureAction } from "../../src/actions/zone-feature";
-import { askItems, deviceOffline, fakeKey, lastState, mockDevice, press } from "../helpers";
+import { askItems, deviceOffline, fakeKey, features, lastState, mockDevice, press } from "../helpers";
 import { updateState } from "../../src/yxc/state";
 
 describe("ZoneFeatureAction", () => {
@@ -84,10 +84,40 @@ describe("ZoneFeatureAction", () => {
     expect(lastState(direct)).toBe(0);
   });
 
-  it("lists features with readable labels", async () => {
+  it("lists every feature with readable labels when the device does not describe the zone", async () => {
+    mockDevice();
     const items = await askItems(new ZoneFeatureAction(), "getZoneFeatures");
     expect(items).toContainEqual({ label: "3D Surround", value: "surround_3d" });
     expect(items).toContainEqual({ label: "Screen Display", value: "contents_display" });
-    expect(items).toHaveLength(7);
+    expect(items).toHaveLength(9);
+  });
+
+  it("offers only the features in the zone's func_list", async () => {
+    const main = features().zone[0];
+    mockDevice({
+      "/v1/system/getFeatures": features({
+        zone: [{ ...main, func_list: ["power", "pure_direct", "enhancer", "extra_bass", "adaptive_drc"] }],
+      }),
+    });
+
+    const items = await askItems(new ZoneFeatureAction(), "getZoneFeatures", { zone: "main" });
+
+    expect(items).toEqual([
+      { label: "Pure Direct", value: "pure_direct" },
+      { label: "Enhancer", value: "enhancer" },
+      { label: "Extra Bass", value: "extra_bass" },
+      { label: "Adaptive DRC", value: "adaptive_drc" },
+    ]);
+  });
+
+  it.each([
+    ["extra_bass", "/v1/main/setExtraBass?enable=true"],
+    ["adaptive_drc", "/v1/main/setAdaptiveDrc?enable=true"],
+  ])("switches %s", async (feature, expected) => {
+    const device = mockDevice();
+
+    await press(new ZoneFeatureAction(), { zone: "main", feature, mode: "on" });
+
+    expect(device.paths()).toEqual([expected]);
   });
 });

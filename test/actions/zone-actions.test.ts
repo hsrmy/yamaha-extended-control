@@ -1,4 +1,5 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
+import streamDeck from "@elgato/streamdeck";
 
 import { SetPowerAction } from "../../src/actions/power";
 import { SetMuteAction, SetVolumeAction } from "../../src/actions/volume";
@@ -9,6 +10,7 @@ import { RecallSceneAction } from "../../src/actions/scene";
 import { SoundModeAction } from "../../src/actions/sound-mode";
 import { updateState } from "../../src/yxc/state";
 import { askItems, fakeKey, features, lastState, lastTitle, mockDevice, press } from "../helpers";
+import { NOT_AVAILABLE } from "../../src/actions/base";
 
 describe("key presses send the expected request", () => {
   it.each([
@@ -36,8 +38,83 @@ describe("key presses send the expected request", () => {
 
     const key = await press(action, settings);
 
-    expect(device.paths()).toEqual([expected]);
+    // Sound mode keys first check the value against the device's features.
+    expect(device.paths().filter((path) => !path.endsWith("getFeatures"))).toEqual([expected]);
     expect(key.action.showOk).toHaveBeenCalled();
+  });
+});
+
+describe("sound mode values", () => {
+  it("alerts without a request when the value belongs to another target", async () => {
+    const device = mockDevice({ "/v1/system/getFeatures": features() });
+
+    const key = await press(new SoundModeAction(), {
+      zone: "main",
+      target: "surr_decoder_type",
+      mode: "manual",
+    });
+
+    expect(device.paths()).toEqual(["/v1/system/getFeatures"]);
+    expect(key.action.showAlert).toHaveBeenCalled();
+  });
+
+  it("clears a value left from the previous target when the target changes", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+    const key = fakeKey({ zone: "main", target: "surr_decoder_type", mode: "manual" });
+    const setSettings = jest.fn(async (_settings: object) => undefined);
+
+    await new SoundModeAction().onDidReceiveSettings({
+      ...key,
+      action: { ...key.action, setSettings },
+    } as never);
+
+    expect(setSettings).toHaveBeenCalledWith({ zone: "main", target: "surr_decoder_type" });
+  });
+
+  it("sends the values of the new target to the open dropdown", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+    const send = jest.mocked(streamDeck.ui.sendToPropertyInspector);
+    send.mockClear();
+    const key = fakeKey({ zone: "main", target: "surr_decoder_type" });
+
+    await new SoundModeAction().onDidReceiveSettings(key as never);
+
+    expect(send.mock.calls.map(([payload]) => payload as unknown)).toContainEqual({
+      event: "getSoundModes",
+      items: [
+        { label: "Toggle", value: "toggle" },
+        { label: "DolbySurround", value: "dolby_surround" },
+      ],
+    });
+  });
+
+  it("keeps a value of the target", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+    const key = fakeKey({ zone: "main", target: "surr_decoder_type", mode: "dolby_surround" });
+    const setSettings = jest.fn(async (_settings: object) => undefined);
+
+    await new SoundModeAction().onDidReceiveSettings({
+      ...key,
+      action: { ...key.action, setSettings },
+    } as never);
+
+    expect(setSettings).not.toHaveBeenCalled();
+  });
+
+  it("offers only the targets in the zone's func_list", async () => {
+    const main = features().zone[0];
+    mockDevice({
+      "/v1/system/getFeatures": features({
+        zone: [{ ...main, func_list: ["tone_control", "surr_decoder_type"] }],
+      }),
+    });
+
+    const items = await askItems(new SoundModeAction(), "getSoundModeTargets", { zone: "main" });
+
+    expect(items?.map((item) => (item as { value: string }).value)).toEqual([
+      "tone_control",
+      "surr_decoder_type",
+    ]);
   });
 });
 
@@ -196,7 +273,7 @@ describe("Property Inspector lists", () => {
       { label: "2", value: "2" },
       { label: "4", value: "4" },
     ]);
-    expect(await askItems(action, "getVolumeSteps", { zone: "zone3" })).toEqual([]);
+    expect(await askItems(action, "getVolumeSteps", { zone: "zone3" })).toEqual([NOT_AVAILABLE]);
   });
 
   it("lists the device's inputs", async () => {
@@ -306,6 +383,6 @@ describe("Property Inspector lists", () => {
     ]);
     expect(
       await askItems(action, "getSoundModes", { zone: "zone2", target: "surr_decoder_type" }),
-    ).toEqual([]);
+    ).toEqual([NOT_AVAILABLE]);
   });
 });

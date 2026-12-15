@@ -17,7 +17,7 @@ A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha 
 | **Volume Set** | Set the volume to a fixed value in dB or the displayed number (e.g. -30.5 dB) |
 | **Mute** | Mute, unmute, or toggle mute |
 | **Input** | Switch the input source; optionally without starting Net/USB playback (API 1.12 or later) |
-| **Zone Feature** | Turn Direct, Pure Direct, Enhancer, 3D Surround, Clear Voice, Bass Extension, or the screen display on, off, or toggle it |
+| **Zone Feature** | Turn Direct, Pure Direct, Enhancer, 3D Surround, Clear Voice, Bass Extension, Extra Bass, Adaptive DRC, or the screen display on, off, or toggle it. Only the features the model has are listed |
 | **Sleep** | Set the sleep timer (off, 30, 60, 90, 120 min) |
 | **Sound Program** | Select a sound program |
 | **Scene** | Recall a scene |
@@ -35,11 +35,17 @@ All actions support multi-zone devices (main, zone2, zone3, …).
 
 Keys show the current state of the device (power, volume, input, playback status, tuner station, and so on). Power, Mute, Zone Feature, and System Setting keys also switch between a bright "on" image and a dim "off" image; you can replace either image per state in Stream Deck. Zone, input, and sound program choices in the settings, and the Sound Program key, use the names set on the device (e.g. "Living Room", "BD Player"). The plugin listens for YXC event notifications on UDP port **41100**, so the device must be able to send packets to your computer on that port.
 
+A key shows a check mark when the device accepts its command, but the device sometimes accepts a command without changing anything. For example, Enhancer does not change while Pure Direct is on, the screen display setting has no effect on HDMI inputs, Net Radio cannot be paused, and storing a preset while nothing is playing stores nothing. If a key shows a check mark but nothing changes, check the device's current mode and input.
+
+Choices the device does not have, such as features the model lacks, are left out of the settings. When the device has none at all, the list shows "Not available on this device".
+
 ## Requirements
 
 - Elgato Stream Deck software **7.1** or later
 - macOS **12** or later / Windows **10** or later
 - A Yamaha AV receiver with YXC (Extended Control) support on the local network
+
+Tested with Stream Deck and a Yamaha RX-V4A.
 
 ## Installation
 

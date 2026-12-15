@@ -122,7 +122,9 @@ export type ZoneFuncId =
   | "menu"
   | "actual_volume"
   | "audio_select"
-  | "surr_decoder_type";
+  | "surr_decoder_type"
+  | "extra_bass"
+  | "adaptive_drc";
 
 export type TunerFuncId =
   | "am"
@@ -412,6 +414,8 @@ export interface GetZoneStatusResponse extends BaseResponse {
   clear_voice?: boolean;
   subwoofer_volume?: number;
   bass_extension?: boolean;
+  extra_bass?: boolean;
+  adaptive_drc?: boolean;
   link_control?: string;
   link_audio_delay?: string;
   link_audio_quality?: string;

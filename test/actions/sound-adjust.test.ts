@@ -103,7 +103,22 @@ describe("SoundAdjustAction", () => {
     expect(lastTitle(key)).toBe(expected);
   });
 
+  it("offers only the parameters whose range the zone reports", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+
+    const items = await askItems(new SoundAdjustAction(), "getSoundParameters", { zone: "main" });
+
+    // features() has ranges for balance, tone_control and subwoofer_volume.
+    expect(items?.map((item) => (item as { value: string }).value)).toEqual([
+      "balance",
+      "subwoofer_volume",
+      "bass",
+      "treble",
+    ]);
+  });
+
   it("lists the parameters and directions", async () => {
+    mockDevice();
     const action = new SoundAdjustAction();
 
     expect(await askItems(action, "getSoundParameters")).toContainEqual({

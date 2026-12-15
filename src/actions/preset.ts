@@ -88,6 +88,13 @@ export class RecallPresetAction extends ZoneAction<PresetParams> {
     return show("presets", (presets) => presetTitle(presets, settings));
   }
 
+  protected override dependentDatasources() {
+    return {
+      getPresetBands: ["source"],
+      getPresetNumbers: ["source", "band"],
+    } as const;
+  }
+
   protected override datasources() {
     return {
       getPresetSources: () => toItems(SOURCES, (source) => SOURCE_LABELS[source]),
@@ -98,7 +105,7 @@ export class RecallPresetAction extends ZoneAction<PresetParams> {
           ? toItems(await getTunerPresetBands(), (band) =>
               band === "common" ? "Common" : band.toUpperCase(),
             )
-          : [],
+          : [{ label: "Not used for Net/USB", value: "", disabled: true }],
       getPresetNumbers: async (settings: Partial<PresetParams>) => {
         const source = sourceOf(settings);
         // Load the names now, so the list shows what is stored at the moment.
