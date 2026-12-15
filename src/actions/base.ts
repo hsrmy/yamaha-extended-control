@@ -10,7 +10,7 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 import type { Item } from "../types/sdpi";
 import type { ZoneFeatures, ZoneId } from "../types/yxc";
 import { eventOf, toNamedItems } from "../libs/common";
-import { Binder, IsOn, Render, show, unbindDisplay } from "../libs/display";
+import { Binder, IsOn, Render, show, TitleTarget, unbindDisplay } from "../libs/display";
 import { getZoneFeatures, getZoneIds } from "../yxc/client";
 import { refreshNames } from "../yxc/events";
 import { getState } from "../yxc/state";
@@ -31,6 +31,9 @@ export const NOT_AVAILABLE: Item = {
   value: "",
   disabled: true,
 };
+
+/** Whether the key is set not to show the device state in its title. */
+const hidesState = (settings: Partial<JsonObject>): boolean => settings.hideState === true;
 
 /** The zone a key controls; "main" until one is chosen. */
 export const zoneOf = (settings?: { zone?: ZoneId }): ZoneId => settings?.zone ?? "main";
@@ -149,11 +152,26 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
     }
 
     const binder = this.display?.(settings);
-    if (binder) {
-      binder(action.id, action);
-    } else {
+    if (!binder) {
       unbindDisplay(action.id);
+      return;
     }
+
+    if (!hidesState(settings)) {
+      binder(action.id, action);
+      return;
+    }
+
+    // The on / off image still follows the device; only the title is left
+    // to the user. Clearing it brings back the title from the manifest, and
+    // Stream Deck keeps a custom title the user typed over either one.
+    const target: TitleTarget = action;
+    binder(action.id, { setTitle: () => Promise.resolve(), setState: target.setState?.bind(target) });
+    // Dials have no manifest title to go back to, so theirs is emptied.
+    const cleared = action.isKey() ? action.setTitle(undefined) : action.setTitle("");
+    cleared.catch((error: unknown) => {
+      streamDeck.logger.error("setTitle failed", error);
+    });
   }
 }
 

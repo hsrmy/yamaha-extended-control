@@ -188,6 +188,33 @@ describe("key titles", () => {
   });
 });
 
+describe("keys set not to show the device state", () => {
+  it("leave the title to the user but keep the on / off image", () => {
+    updateState("zone4", { power: "on" });
+    const action = new SetPowerAction();
+    const key = fakeKey({ zone: "zone4", hideState: true }, "hidden-state");
+
+    action.onWillAppear(key as never);
+    updateState("zone4", { power: "standby" });
+
+    expect(key.action.setTitle.mock.calls).toEqual([[undefined]]);
+    expect(lastState(key)).toBe(0);
+    action.onWillDisappear(key as never);
+  });
+
+  it("show the state again when the setting is turned off", async () => {
+    updateState("zone4", { power: "on" });
+    const action = new SetPowerAction();
+    const key = fakeKey({ zone: "zone4", hideState: true }, "shown-again");
+    action.onWillAppear(key as never);
+
+    await action.onDidReceiveSettings({ ...key, payload: { settings: { zone: "zone4", hideState: false } } } as never);
+
+    expect(lastTitle(key)).toBe("Power\non");
+    action.onWillDisappear(key as never);
+  });
+});
+
 describe("sound program titles", () => {
   it("shows the sound program's name, and follows name changes", () => {
     updateState("zone3", { sound_program: "munich" });
