@@ -45,7 +45,7 @@ Choices the device does not have, such as features the model lacks, are left out
 - macOS **12** or later / Windows **10** or later
 - A Yamaha AV receiver with YXC (Extended Control) support on the local network
 
-Tested with a Stream Deck MK.2 on Stream Deck software 8.0.0 (24582) and a Yamaha RX-V4A (firmware 1.80).
+Tested with a Stream Deck MK.2 on Stream Deck software 8.0.0 (24582) and a Yamaha RX-V4A (firmware 1.80). Not yet tested on a real device: zone2 (on the RX-V4A it is Zone B, which had no speakers assigned), AM seek (no AM antenna), playback from USB and CD, and features the RX-V4A does not have, such as DAB, Dimmer, Speaker Pattern and other zones.
 
 ## Installation
 

@@ -45,7 +45,7 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 - macOS **12** 以降 / Windows **10** 以降
 - ローカルネットワーク上にYXC対応のYamaha AVアンプ
 
-Stream Deck MK.2、Stream Deck ソフトウェア 8.0.0 (24582)、Yamaha RX-V4A (ファームウェア 1.80) の組み合わせで動作を確認しています。
+Stream Deck MK.2、Stream Deck ソフトウェア 8.0.0 (24582)、Yamaha RX-V4A (ファームウェア 1.80) の組み合わせで動作を確認しています。実機でまだ確認していないのは、zone2 (RX-V4A では Zone B で、スピーカーを割り当てていなかった)、AM の自動選局 (AM アンテナなし)、USB と CD の再生、RX-V4A にない機能 (DAB、Dimmer、Speaker Pattern、zone2 以外のゾーンなど) です。
 
 ## インストール
 
