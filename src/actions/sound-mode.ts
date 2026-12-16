@@ -57,6 +57,24 @@ const TARGETS = {
     fallback: [],
     read: (s) => s.surr_decoder_type,
   },
+  // MusicCast Link: how the zone trades delay against a stable connection.
+  link_control: {
+    label: "Link Control",
+    endpoint: "setLinkControl",
+    param: "control",
+    list: (f) => f.link_control_list,
+    fallback: [],
+    read: (s) => s.link_control,
+  },
+  // MusicCast Link: whether audio is delayed to match the picture.
+  link_audio_delay: {
+    label: "Audio Delay",
+    endpoint: "setLinkAudioDelay",
+    param: "delay",
+    list: (f) => f.link_audio_delay_list,
+    fallback: [],
+    read: (s) => s.link_audio_delay,
+  },
 } satisfies Record<string, TargetDef>;
 
 type TargetId = keyof typeof TARGETS;

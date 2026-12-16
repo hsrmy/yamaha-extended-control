@@ -103,6 +103,18 @@ describe("key presses send the expected request", () => {
       { zone: "main", target: "surr_decoder_type", mode: "dolby_surround" },
       "/v1/main/setSurroundDecoderType?type=dolby_surround",
     ],
+    [
+      "Link control",
+      new SoundModeAction(),
+      { zone: "main", target: "link_control", mode: "stability" },
+      "/v1/main/setLinkControl?control=stability",
+    ],
+    [
+      "Link audio delay",
+      new SoundModeAction(),
+      { zone: "main", target: "link_audio_delay", mode: "lip_sync" },
+      "/v1/main/setLinkAudioDelay?delay=lip_sync",
+    ],
   ])("%s", async (_name, action, settings, expected) => {
     const device = mockDevice();
 
@@ -184,6 +196,35 @@ describe("sound mode values", () => {
     expect(items?.map((item) => (item as { value: string }).value)).toEqual([
       "tone_control",
       "surr_decoder_type",
+    ]);
+  });
+
+  it("offers the MusicCast Link settings and their values when the zone has them", async () => {
+    const main = features().zone[0];
+    mockDevice({
+      "/v1/system/getFeatures": features({
+        zone: [
+          {
+            ...main,
+            func_list: ["link_control", "link_audio_delay"],
+            link_control_list: ["speed", "standard", "stability"],
+            link_audio_delay_list: ["audio_sync", "balanced", "lip_sync"],
+          },
+        ],
+      }),
+    });
+    const action = new SoundModeAction();
+
+    expect(await askItems(action, "getSoundModeTargets", { zone: "main" })).toEqual([
+      { label: "Link Control", value: "link_control" },
+      { label: "Audio Delay", value: "link_audio_delay" },
+    ]);
+    expect(
+      await askItems(action, "getSoundModes", { zone: "main", target: "link_audio_delay" }),
+    ).toEqual([
+      { label: "AudioSync", value: "audio_sync" },
+      { label: "Balanced", value: "balanced" },
+      { label: "LipSync", value: "lip_sync" },
     ]);
   });
 });
