@@ -30,6 +30,7 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 | **System Setting** | Speaker A / B、HDMI OUT 1〜3、パーティーモード、Zone B 音量連動、オートパワースタンバイ、オートプレイ、リモコン受光部をオン・オフ・トグル |
 | **Dimmer** | 本体表示の明るさを設定（Auto を含む） |
 | **Speaker Pattern** | 保存済みのスピーカー設定パターンに切り替え |
+| **Signal Info** | ゾーンに入力されている音声信号の形式とサンプリング周波数を表示 (例:「DD+ / 48 kHz」。長い形式名は、ボタンに収まるように略して表示)。アナログ入力や AirPlay のようにデジタル信号がない入力では「-」を表示。ボタンを押すと読み直す |
 
 マルチゾーン対応 (main、zone2、zone3 など)。
 

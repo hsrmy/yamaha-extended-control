@@ -18,6 +18,7 @@ import { RemoteKeyAction } from "./actions/remote";
 import { SystemSettingAction } from "./actions/system-setting";
 import { SetDimmerAction } from "./actions/dimmer";
 import { SetSpeakerPatternAction } from "./actions/speaker-pattern";
+import { SignalInfoAction } from "./actions/signal-info";
 import { startSync } from "./yxc/events";
 
 streamDeck.logger.setLevel("info");
@@ -53,6 +54,7 @@ for (const action of [
   new SystemSettingAction(),
   new SetDimmerAction(),
   new SetSpeakerPatternAction(),
+  new SignalInfoAction(),
 ]) {
   streamDeck.actions.registerAction(action);
 }

@@ -4,6 +4,7 @@ import type {
   GetNetusbPlayInfoResponse,
   GetTunerPlayInfoResponse,
   GetZoneStatusResponse,
+  SignalAudio,
   NetusbPresetItem,
   SourceId,
   TunerPresetItem,
@@ -13,7 +14,10 @@ import type {
 type Status<T> = Partial<Omit<T, "response_code">>;
 
 /** Last known status of one zone, merged from getStatus and event notifications. */
-export type ZoneState = Status<GetZoneStatusResponse>;
+export type ZoneState = Status<GetZoneStatusResponse> & {
+  /** The input's audio signal, from getSignalInfo. */
+  signal?: SignalAudio;
+};
 export type NetusbState = Status<GetNetusbPlayInfoResponse>;
 export type TunerState = Status<GetTunerPlayInfoResponse>;
 export type CdState = Status<GetCdPlayInfoResponse>;

@@ -69,6 +69,12 @@ export const getZoneIds = async (): Promise<ZoneId[]> => {
 export const getInputIds = async (): Promise<string[]> =>
   (await getFeatures()).system?.input_list.map((input) => input.id) ?? [];
 
+/** Zones whose func_list has `func`, e.g. "signal_info". */
+export const getZonesWith = async (func: string): Promise<ZoneId[]> =>
+  ((await getFeatures()).zone ?? [])
+    .filter((zone) => (zone.func_list as readonly string[] | undefined)?.includes(func))
+    .map((zone) => zone.id);
+
 /** The feature description of one zone, or undefined if the device has no such zone. */
 export const getZoneFeatures = async (zone: ZoneId): Promise<ZoneFeatures | undefined> =>
   (await getFeatures()).zone?.find((z) => z.id === zone);

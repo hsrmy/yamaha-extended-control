@@ -310,6 +310,22 @@
           "TitleAlignment": "bottom"
         }
       ]
+    },
+    {
+      "Name": "Signal Info",
+      "UUID": "xyz.emradc.yamaha-extended-control.signal-info",
+      "PropertyInspectorPath": "ui/signal-info.html",
+      "Icon": "imgs/actions/signal-info",
+      "Tooltip": "Shows the format of the audio signal coming into a zone of the Yamaha device.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/signal-info",
+          "TitleAlignment": "bottom"
+        }
+      ]
     }
   ],
   "Category": "Yamaha Extended Control Plugin",

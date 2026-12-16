@@ -30,6 +30,7 @@ A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha 
 | **System Setting** | Turn Speaker A / B, HDMI OUT 1–3, Party Mode, Zone B volume sync, Auto Power Standby, Auto Play, or the IR sensor on, off, or toggle it |
 | **Dimmer** | Set the front display brightness (or Auto) |
 | **Speaker Pattern** | Switch to a stored speaker setting pattern |
+| **Signal Info** | Show the format and sampling frequency of the audio signal coming into a zone (e.g. "DD+ / 48 kHz"; long format names are shortened to fit the key). Inputs without a digital signal, such as analog inputs and AirPlay, show "-". Press the key to read it again |
 
 All actions support multi-zone devices (main, zone2, zone3, …).
 

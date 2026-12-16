@@ -416,12 +416,19 @@ export interface GetSoundProgramListResponse extends BaseResponse {
   sound_program_list?: string[];
 }
 
+/** The audio signal of a zone's input. Strings are empty when there is no digital signal. */
+export interface SignalAudio {
+  error: number;
+  /** e.g. "Dolby Digital", "PCM". */
+  format: string;
+  /** Sampling frequency, e.g. "48 kHz". */
+  fs: string;
+  bit?: string;
+  bitrate?: number;
+}
+
 export interface GetSignalInfoResponse extends BaseResponse {
-  audio?: {
-    error: number;
-    format: string;
-    fs: string;
-  };
+  audio?: SignalAudio;
 }
 
 // ─── Tuner ────────────────────────────────────────────────────────────────────

@@ -6,6 +6,7 @@ import type {
   EventData,
   GetNameTextResponse,
   GetNetusbPresetInfoResponse,
+  GetSignalInfoResponse,
   NameTextItem,
   PresetSource,
   GetTunerPresetInfoResponse,
@@ -13,7 +14,14 @@ import type {
   TunerPresetItem,
   ZoneId,
 } from "../types/yxc";
-import { EVENT_PORT, getSourceIds, getTunerPresetBands, getZoneIds, yxcGet } from "./client";
+import {
+  EVENT_PORT,
+  getSourceIds,
+  getTunerPresetBands,
+  getZoneIds,
+  getZonesWith,
+  yxcGet,
+} from "./client";
 import {
   getState,
   NameState,
@@ -59,6 +67,13 @@ const refresh = async <K extends Topic>(topic: K, path: string): Promise<TopicSt
 /** Fetches `getStatus` for one zone and returns its state. */
 export const refreshZone = (zone: ZoneId): Promise<ZoneState> =>
   refresh(zone, `/v1/${zone}/getStatus`);
+
+/** Fetches the audio signal of one zone's input into the zone state, and returns that state. */
+export const refreshSignal = async (zone: ZoneId): Promise<ZoneState> => {
+  const res = await fetchStatus<GetSignalInfoResponse>(`/v1/${zone}/getSignalInfo`);
+  if (res?.audio) updateState(zone, { signal: res.audio });
+  return getState(zone);
+};
 
 /** Fetches `getPlayInfo` for one playback source and returns its state. */
 export const refreshSource = <S extends SourceId>(source: S): Promise<TopicState[S]> =>
@@ -123,12 +138,19 @@ const logged =
 
 /** Fetches the status of the system and of every zone and playback source the device has. */
 const refreshAll = async (): Promise<void> => {
-  const [zones, sources] = await Promise.all([getZoneIds(), getSourceIds()]);
+  const [zones, sources, signalZones] = await Promise.all([
+    getZoneIds(),
+    getSourceIds(),
+    getZonesWith("signal_info"),
+  ]);
 
   await Promise.all([
     refreshSystem().catch(logged("refresh failed", { topic: "system" })),
     refreshNames().catch(logged("refresh failed", { topic: "names" })),
     ...zones.map((zone) => refreshZone(zone).catch(logged("refresh failed", { zone }))),
+    ...signalZones.map((zone) =>
+      refreshSignal(zone).catch(logged("refresh failed", { zone, topic: "signal" })),
+    ),
     ...sources.map((source) => refreshSource(source).catch(logged("refresh failed", { source }))),
     ...sources
       .filter(isPresetSource)
@@ -152,6 +174,9 @@ const handleZoneEvents = (data: EventData): void => {
     // Input names and other settings are not in the event itself, so pull them.
     if (event.status_updated || event.input !== undefined) {
       refreshZone(zone).catch(logged("refresh after event failed", { zone }));
+    }
+    if (event.signal_info_updated) {
+      refreshSignal(zone).catch(logged("refresh after event failed", { zone, topic: "signal" }));
     }
   }
 };

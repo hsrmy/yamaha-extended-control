@@ -99,6 +99,27 @@ describe("startSync", () => {
     expect(device.paths()).toContain("/v1/main/getStatus");
   });
 
+  it("loads the signal info only of zones that have it", async () => {
+    const base = features({ system: { zone_num: 2, input_list: [] }, tuner: undefined });
+    const device = mockDevice({
+      ...DEVICE,
+      "/v1/system/getFeatures": {
+        ...base,
+        zone: [
+          { ...base.zone[0], func_list: ["power", "signal_info"] },
+          { ...base.zone[1], func_list: ["power"] },
+        ],
+      },
+      "/v1/main/getSignalInfo": { response_code: 0, audio: { error: 0, format: "", fs: "" } },
+    });
+
+    events.startSync();
+    await flush();
+
+    expect(device.paths()).toContain("/v1/main/getSignalInfo");
+    expect(device.paths()).not.toContain("/v1/zone2/getSignalInfo");
+  });
+
   it("logs instead of throwing when the device cannot be reached", async () => {
     deviceOffline();
 
@@ -137,6 +158,21 @@ describe("event messages", () => {
 
     expect(device.paths()).toEqual(["/v1/zone2/getStatus"]);
     expect(state.getState("zone2")).toMatchObject({ input: "tuner", input_text: "TUNER" });
+  });
+
+  it("fetches the signal info when a zone reports signal_info_updated", async () => {
+    const device = mockDevice({
+      "/v1/main/getSignalInfo": {
+        response_code: 0,
+        audio: { error: 0, format: "Dolby Digital", fs: "48 kHz" },
+      },
+    });
+
+    receive({ main: { signal_info_updated: true } });
+    await flush();
+
+    expect(device.paths()).toEqual(["/v1/main/getSignalInfo"]);
+    expect(state.getState("main").signal).toMatchObject({ format: "Dolby Digital" });
   });
 
   it("fetches play info for sources whose play info changed", async () => {
