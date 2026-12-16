@@ -1,10 +1,10 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
-import { keysOf, toItems } from "../libs/common";
+import { keyIn, keysOf, toItems } from "../libs/common";
 import { IsOn, keyTitle, onOff, Render } from "../libs/display";
 import type { ZoneState } from "../yxc/state";
-import { alertOnError } from "../yxc/command";
+import { alertOnError, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import { supportedOnly, ZoneAction, zoneOf } from "./base";
 import { sendSwitch, SWITCH_MODES, SwitchMode } from "./switch";
@@ -32,19 +32,21 @@ type ZoneFeatureParams = {
 
 const FEATURE_IDS = keysOf(FEATURES);
 
-const featureOf = (settings?: Partial<ZoneFeatureParams>): FeatureId =>
-  settings?.feature ?? "direct";
+/** The key's feature; undefined (not set up) when the stored one is not in FEATURES. */
+const featureOf = (settings?: Partial<ZoneFeatureParams>): FeatureId | undefined =>
+  keyIn(FEATURES, settings?.feature ?? "direct");
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.zone-feature" })
 export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
-  protected override render(settings: Partial<ZoneFeatureParams>): Render {
+  protected override render(settings: Partial<ZoneFeatureParams>): Render | undefined {
     const feature = featureOf(settings);
+    if (!feature) return undefined;
     return (state) => keyTitle(FEATURES[feature].label, onOff(state[feature]));
   }
 
   protected override isOn(settings: Partial<ZoneFeatureParams>): IsOn<ZoneState> {
     const feature = featureOf(settings);
-    return (state) => state[feature];
+    return (state) => feature && state[feature];
   }
 
   protected override datasources() {
@@ -61,6 +63,10 @@ export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
   override async onKeyDown(ev: KeyDownEvent<ZoneFeatureParams>): Promise<void> {
     const zone = zoneOf(ev.payload.settings);
     const feature = featureOf(ev.payload.settings);
+    if (!feature) {
+      await sendYxcCommand(ev.action, zone, undefined);
+      return;
+    }
     const mode = ev.payload.settings?.mode ?? "toggle";
 
     const readCurrent = async () => (await refreshZone(zone))[feature];

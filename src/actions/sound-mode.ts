@@ -1,7 +1,7 @@
 import { action, DidReceiveSettingsEvent, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneFeatures, ZoneId } from "../types/yxc";
-import { keysOf, toItems } from "../libs/common";
+import { keyIn, keysOf, toItems } from "../libs/common";
 import { keyTitle, Render } from "../libs/display";
 import { getZoneFeatures } from "../yxc/client";
 import { sendYxcCommand, withParam } from "../yxc/command";
@@ -88,37 +88,42 @@ type SoundModeParams = {
 
 const TARGET_IDS = keysOf(TARGETS);
 
-const targetOf = (settings?: Partial<SoundModeParams>): TargetId =>
-  settings?.target ?? "tone_control";
+/** The key's target; undefined (not set up) when the stored one is not in TARGETS. */
+const targetOf = (settings?: Partial<SoundModeParams>): TargetId | undefined =>
+  keyIn(TARGETS, settings?.target ?? "tone_control");
 
-const valuesFrom = (features: ZoneFeatures | undefined, target: TargetId): string[] => {
+const valuesFrom = (features: ZoneFeatures | undefined, target: TargetId | undefined): string[] => {
+  if (!target) return [];
   const def: TargetDef = TARGETS[target];
   const list = features ? def.list(features) : undefined;
   return list && list.length > 0 ? list : def.fallback;
 };
 
 /** Values the device supports for `target` in `zone`. */
-const getValues = async (zone: ZoneId, target: TargetId): Promise<string[]> =>
-  valuesFrom(await getZoneFeatures(zone), target);
+const getValues = async (zone: ZoneId, target: TargetId | undefined): Promise<string[]> =>
+  target ? valuesFrom(await getZoneFeatures(zone), target) : [];
 
 /**
  * Whether `mode` is a value of the key's target. A value chosen for another
  * target stays in the settings when the target is changed (e.g. "manual"
  * from Tone Control), and the device rejects it. True when the device
- * cannot be asked, so the key still tries.
+ * cannot be asked, so the key still tries; false when the target is unknown.
  */
 const isValueOfTarget = async (
   settings: Partial<SoundModeParams>,
   mode: string,
 ): Promise<boolean> => {
+  if (!targetOf(settings)) return false;
   const features = await getZoneFeatures(zoneOf(settings)).catch(() => undefined);
   return !features || valuesFrom(features, targetOf(settings)).includes(mode);
 };
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.sound-mode" })
 export class SoundModeAction extends ZoneAction<SoundModeParams> {
-  protected override render(settings: Partial<SoundModeParams>): Render {
-    const { label, read }: TargetDef = TARGETS[targetOf(settings)];
+  protected override render(settings: Partial<SoundModeParams>): Render | undefined {
+    const target = targetOf(settings);
+    if (!target) return undefined;
+    const { label, read }: TargetDef = TARGETS[target];
     return (state) => keyTitle(label, read(state));
   }
 
@@ -154,11 +159,11 @@ export class SoundModeAction extends ZoneAction<SoundModeParams> {
 
   override async onKeyDown(ev: KeyDownEvent<SoundModeParams>): Promise<void> {
     const { settings } = ev.payload;
-    const { endpoint, param } = TARGETS[targetOf(settings)];
+    const target = targetOf(settings);
     const mode = settings?.mode;
     const command =
-      mode && (await isValueOfTarget(settings, mode))
-        ? withParam(endpoint, param, mode)
+      target && mode && (await isValueOfTarget(settings, mode))
+        ? withParam(TARGETS[target].endpoint, TARGETS[target].param, mode)
         : undefined;
 
     await sendYxcCommand(ev.action, zoneOf(settings), command);

@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import { frequencyLabel, keysOf, toItems } from "../libs/common";
+import { frequencyLabel, keyIn, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { alertOnError, Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshSource } from "../yxc/events";
@@ -42,8 +42,9 @@ type TunerParams = JsonObject & {
 
 const COMMAND_IDS = keysOf(COMMANDS);
 
-const commandOf = (settings?: Partial<TunerParams>): CommandId =>
-  settings?.command ?? "preset_next";
+/** The key's command; undefined (not set up) when the stored one is not in COMMANDS. */
+const commandOf = (settings?: Partial<TunerParams>): CommandId | undefined =>
+  keyIn(COMMANDS, settings?.command ?? "preset_next");
 
 /** The current station, e.g. "FM 87.50", "AM 594", or the DAB service name. */
 const station = (state: TunerState): string => {
@@ -77,8 +78,10 @@ const run = async (feedback: CommandFeedback, id: CommandId): Promise<void> => {
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.tuner" })
 export class TunerAction extends DeviceAction<TunerParams> {
-  protected override display(settings: Partial<TunerParams>): Binder {
-    const { label } = COMMANDS[commandOf(settings)];
+  protected override display(settings: Partial<TunerParams>): Binder | undefined {
+    const id = commandOf(settings);
+    if (!id) return undefined;
+    const { label } = COMMANDS[id];
     return show("tuner", (state) => keyTitle(label, station(state)));
   }
 
@@ -90,6 +93,10 @@ export class TunerAction extends DeviceAction<TunerParams> {
 
   override async onKeyDown(ev: KeyDownEvent<TunerParams>): Promise<void> {
     const id = commandOf(ev.payload.settings);
+    if (!id) {
+      await sendYxcCommand(ev.action, "tuner", undefined);
+      return;
+    }
 
     await alertOnError(ev.action, "tuner command failed", () => run(ev.action, id));
   }

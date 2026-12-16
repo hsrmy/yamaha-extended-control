@@ -183,14 +183,15 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
  * zone's state on the key, and `isOn` to also show its on / off image.
  */
 export abstract class ZoneAction<T extends ZoneSettings> extends DeviceAction<T> {
-  /** Returns how to draw the key title from the zone state, for these settings. */
-  protected render?(settings: Partial<T>): Render;
+  /** Returns how to draw the key title from the zone state, for these settings, or nothing. */
+  protected render?(settings: Partial<T>): Render | undefined;
 
   /** Returns whether the key shows its "on" image, for these settings. */
   protected isOn?(settings: Partial<T>): IsOn<ZoneState>;
 
   protected override display(settings: Partial<T>): Binder | undefined {
-    if (!this.render) return undefined;
-    return show(zoneOf(settings), this.render(settings), this.isOn?.(settings));
+    const render = this.render?.(settings);
+    if (!render) return undefined;
+    return show(zoneOf(settings), render, this.isOn?.(settings));
   }
 }

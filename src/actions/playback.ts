@@ -1,7 +1,7 @@
 import { action, KeyDownEvent, KeyUpEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import { keysOf, toItems, toPascalCase } from "../libs/common";
+import { keyIn, keysOf, toItems, toPascalCase } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { DeviceAction } from "./base";
@@ -133,10 +133,13 @@ const defOf = (id: CommandId): CommandDef => COMMANDS[id];
 const appliesTo = (id: CommandId, source: PlaybackSource): boolean =>
   defOf(id).sources.includes(source);
 
-/** The key's command, or undefined if it does not apply to the chosen source. */
+/**
+ * The key's command, or undefined if it is not in COMMANDS (e.g. one a later
+ * version removed) or does not apply to the chosen source.
+ */
 const commandOf = (settings?: Partial<PlaybackParams>): CommandDef | undefined => {
-  const command = settings?.command ?? "play_pause";
-  return appliesTo(command, sourceOf(settings)) ? defOf(command) : undefined;
+  const command = keyIn(COMMANDS, settings?.command ?? "play_pause");
+  return command && appliesTo(command, sourceOf(settings)) ? defOf(command) : undefined;
 };
 
 /** Feedback that only reports failures, for the first half of a held command. */

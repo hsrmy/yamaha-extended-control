@@ -1,10 +1,10 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import { keysOf, toItems } from "../libs/common";
+import { keyIn, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, onOff, show } from "../libs/display";
 import { getSystemFuncIds } from "../yxc/client";
-import { alertOnError } from "../yxc/command";
+import { alertOnError, sendYxcCommand } from "../yxc/command";
 import { refreshSystem } from "../yxc/events";
 import { DeviceAction } from "./base";
 import { sendSwitch, SWITCH_MODES, SwitchMode } from "./switch";
@@ -35,13 +35,15 @@ type SystemSettingParams = JsonObject & {
 
 const SETTING_IDS = keysOf(SETTINGS);
 
-const settingOf = (settings?: Partial<SystemSettingParams>): SettingId =>
-  settings?.setting ?? "speaker_a";
+/** The key's setting; undefined (not set up) when the stored one is not in SETTINGS. */
+const settingOf = (settings?: Partial<SystemSettingParams>): SettingId | undefined =>
+  keyIn(SETTINGS, settings?.setting ?? "speaker_a");
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.system-setting" })
 export class SystemSettingAction extends DeviceAction<SystemSettingParams> {
-  protected override display(settings: Partial<SystemSettingParams>): Binder {
+  protected override display(settings: Partial<SystemSettingParams>): Binder | undefined {
     const setting = settingOf(settings);
+    if (!setting) return undefined;
     return show(
       "system",
       (state) => keyTitle(SETTINGS[setting].label, onOff(state[setting])),
@@ -63,6 +65,10 @@ export class SystemSettingAction extends DeviceAction<SystemSettingParams> {
 
   override async onKeyDown(ev: KeyDownEvent<SystemSettingParams>): Promise<void> {
     const setting = settingOf(ev.payload.settings);
+    if (!setting) {
+      await sendYxcCommand(ev.action, "system", undefined);
+      return;
+    }
     const mode = ev.payload.settings?.mode ?? "toggle";
 
     const readCurrent = async () => (await refreshSystem())[setting];

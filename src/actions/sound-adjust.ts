@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
-import { keysOf, toItems } from "../libs/common";
+import { keyIn, keysOf, toItems } from "../libs/common";
 import { keyTitle, Render } from "../libs/display";
 import { getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
@@ -98,8 +98,9 @@ type SoundAdjustParams = {
 const PARAMETER_IDS = keysOf(PARAMETERS);
 const DIRECTIONS: Direction[] = ["up", "down"];
 
-const parameterOf = (settings?: Partial<SoundAdjustParams>): ParameterId =>
-  settings?.parameter ?? "balance";
+/** The key's parameter; undefined (not set up) when the stored one is not in PARAMETERS. */
+const parameterOf = (settings?: Partial<SoundAdjustParams>): ParameterId | undefined =>
+  keyIn(PARAMETERS, settings?.parameter ?? "balance");
 
 /**
  * Moves the value one step up or down within the device's range.
@@ -128,8 +129,10 @@ const adjust = async (
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.sound-adjust" })
 export class SoundAdjustAction extends ZoneAction<SoundAdjustParams> {
-  protected override render(settings: Partial<SoundAdjustParams>): Render {
-    const { label, read } = PARAMETERS[parameterOf(settings)];
+  protected override render(settings: Partial<SoundAdjustParams>): Render | undefined {
+    const parameter = parameterOf(settings);
+    if (!parameter) return undefined;
+    const { label, read } = PARAMETERS[parameter];
     return (state) => keyTitle(label, read(state));
   }
 
@@ -150,6 +153,10 @@ export class SoundAdjustAction extends ZoneAction<SoundAdjustParams> {
   override async onKeyDown(ev: KeyDownEvent<SoundAdjustParams>): Promise<void> {
     const zone = zoneOf(ev.payload.settings);
     const parameter = parameterOf(ev.payload.settings);
+    if (!parameter) {
+      await sendYxcCommand(ev.action, zone, undefined);
+      return;
+    }
     const direction = ev.payload.settings?.direction ?? "up";
 
     await alertOnError(ev.action, "sound adjust failed", () =>

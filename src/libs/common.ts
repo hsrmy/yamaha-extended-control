@@ -19,6 +19,19 @@ export const toNamedItems = (
 export const keysOf = <T extends object>(table: T): (keyof T & string)[] =>
   Object.keys(table) as (keyof T & string)[];
 
+/**
+ * `value` when it is a key of `table`, otherwise undefined: a stored choice
+ * that is not in the table (e.g. one a later version removed) is treated as
+ * not set, rather than looked up and failing.
+ */
+export const keyIn = <T extends object>(
+  table: T,
+  value: unknown,
+): (keyof T & string) | undefined =>
+  typeof value === "string" && Object.hasOwn(table, value)
+    ? (value as keyof T & string)
+    : undefined;
+
 /** A tuner frequency (in kHz, as the device reports it), e.g. "FM 87.50" or "AM 594". */
 export const frequencyLabel = (band: "am" | "fm", kHz: number): string =>
   band === "fm" ? `FM ${(kHz / 1000).toFixed(2)}` : `AM ${kHz}`;
