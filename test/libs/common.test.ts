@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 
-import { eventOf, toItems, toPascalCase } from "../../src/libs/common";
+import { eventOf, keysOf, toItems, toPascalCase } from "../../src/libs/common";
 
 describe("toPascalCase", () => {
   it.each([
@@ -46,5 +46,11 @@ describe("toItems", () => {
       { label: "Scene 1", value: "1" },
       { label: "Scene 2", value: "2" },
     ]);
+  });
+});
+
+describe("keysOf", () => {
+  it("lists the ids of a table in the order they are defined", () => {
+    expect(keysOf({ tuner: "Tuner", netusb: "Net/USB" })).toEqual(["tuner", "netusb"]);
   });
 });

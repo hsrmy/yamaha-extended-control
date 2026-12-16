@@ -7,6 +7,7 @@ import type {
   GetNameTextResponse,
   GetNetusbPresetInfoResponse,
   NameTextItem,
+  PresetSource,
   GetTunerPresetInfoResponse,
   SourceId,
   TunerPresetItem,
@@ -66,9 +67,6 @@ export const refreshSource = <S extends SourceId>(source: S): Promise<TopicState
 /** Fetches the device-wide settings (`getFuncStatus`) and returns them. */
 export const refreshSystem = (): Promise<SystemState> =>
   refresh("system", "/v1/system/getFuncStatus");
-
-/** Sources that have presets. */
-export type PresetSource = "tuner" | "netusb";
 
 const PRESET_SOURCES: readonly PresetSource[] = ["netusb", "tuner"];
 

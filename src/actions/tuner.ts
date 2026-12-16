@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import { frequencyLabel, toItems } from "../libs/common";
+import { frequencyLabel, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { alertOnError, Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshSource } from "../yxc/events";
@@ -40,7 +40,7 @@ type TunerParams = JsonObject & {
   command: CommandId;
 };
 
-const COMMAND_IDS = Object.keys(COMMANDS) as CommandId[];
+const COMMAND_IDS = keysOf(COMMANDS);
 
 const commandOf = (settings?: Partial<TunerParams>): CommandId =>
   settings?.command ?? "preset_next";

@@ -1,19 +1,16 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { VolumeAction, ZoneId } from "../types/yxc";
-import { toItems } from "../libs/common";
+import { keysOf, toItems } from "../libs/common";
 import { IsOn, keyTitle, onOff, Render } from "../libs/display";
 import { getVolumeSteps } from "../yxc/client";
 import { alertOnError, sendYxcCommand } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import type { ZoneState } from "../yxc/state";
 import { ZoneAction, zoneOf } from "./base";
-import { sendSwitch } from "./switch";
+import { sendSwitch, SwitchMode } from "./switch";
 
 const VOLUME_ACTIONS: VolumeAction[] = ["up", "down"];
-const MUTE_ACTIONS = ["true", "false", "toggle"] as const;
-
-type MuteMode = (typeof MUTE_ACTIONS)[number];
 
 type VolumeActionParams = {
   zone: ZoneId;
@@ -22,13 +19,19 @@ type VolumeActionParams = {
   step?: string;
 };
 
+/** Mute choices as the Property Inspector stores them ("true" = mute), in dropdown order. */
+const MUTE_ACTIONS = {
+  true: { label: "Mute", mode: "on" },
+  false: { label: "Unmute", mode: "off" },
+  toggle: { label: "Toggle", mode: "toggle" },
+} satisfies Record<string, { label: string; mode: SwitchMode }>;
+
+type MuteAction = keyof typeof MUTE_ACTIONS;
+
 type MuteActionParams = {
   zone: ZoneId;
-  /** The Property Inspector stores the choice as a string. */
-  action: MuteMode;
+  action: MuteAction;
 };
-
-const MUTE_LABELS: Record<MuteMode, string> = { true: "Mute", false: "Unmute", toggle: "Toggle" };
 
 @action({ UUID: "xyz.emradc.yamaha-extended-control.volume" })
 export class SetVolumeAction extends ZoneAction<VolumeActionParams> {
@@ -69,13 +72,15 @@ export class SetMuteAction extends ZoneAction<MuteActionParams> {
   }
 
   protected override datasources() {
-    return { getMuteActions: () => toItems(MUTE_ACTIONS, (mode) => MUTE_LABELS[mode]) };
+    return {
+      getMuteActions: () => toItems(keysOf(MUTE_ACTIONS), (action) => MUTE_ACTIONS[action].label),
+    };
   }
 
   override async onKeyDown(ev: KeyDownEvent<MuteActionParams>): Promise<void> {
     const zone = zoneOf(ev.payload.settings);
-    const action = ev.payload.settings?.action ?? "true";
-    const mode = action === "toggle" ? "toggle" : action === "true" ? "on" : "off";
+    // An unexpected stored value unmutes rather than failing the press.
+    const { mode } = MUTE_ACTIONS[ev.payload.settings?.action ?? "true"] ?? MUTE_ACTIONS.false;
 
     const readCurrent = async () => (await refreshZone(zone)).mute;
     await alertOnError(ev.action, "mute failed", () =>

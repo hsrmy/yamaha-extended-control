@@ -1,7 +1,7 @@
 import { action, KeyDownEvent, KeyUpEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import { toItems, toPascalCase } from "../libs/common";
+import { keysOf, toItems, toPascalCase } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { DeviceAction } from "./base";
@@ -123,7 +123,7 @@ type PlaybackParams = JsonObject & {
 };
 
 const SOURCE_LABELS: Record<PlaybackSource, string> = { netusb: "Net/USB", cd: "CD" };
-const COMMAND_IDS = Object.keys(COMMANDS) as CommandId[];
+const COMMAND_IDS = keysOf(COMMANDS);
 
 const sourceOf = (settings?: Partial<PlaybackParams>): PlaybackSource =>
   settings?.source ?? "netusb";

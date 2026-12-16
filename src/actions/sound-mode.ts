@@ -1,7 +1,7 @@
 import { action, DidReceiveSettingsEvent, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneFeatures, ZoneId } from "../types/yxc";
-import { toItems } from "../libs/common";
+import { keysOf, toItems } from "../libs/common";
 import { keyTitle, Render } from "../libs/display";
 import { getZoneFeatures } from "../yxc/client";
 import { sendYxcCommand, withParam } from "../yxc/command";
@@ -68,7 +68,7 @@ type SoundModeParams = {
   mode: string;
 };
 
-const TARGET_IDS = Object.keys(TARGETS) as TargetId[];
+const TARGET_IDS = keysOf(TARGETS);
 
 const targetOf = (settings?: Partial<SoundModeParams>): TargetId =>
   settings?.target ?? "tone_control";

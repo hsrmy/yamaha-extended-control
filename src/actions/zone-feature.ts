@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
-import { toItems } from "../libs/common";
+import { keysOf, toItems } from "../libs/common";
 import { IsOn, keyTitle, onOff, Render } from "../libs/display";
 import type { ZoneState } from "../yxc/state";
 import { alertOnError } from "../yxc/command";
@@ -30,7 +30,7 @@ type ZoneFeatureParams = {
   mode: SwitchMode;
 };
 
-const FEATURE_IDS = Object.keys(FEATURES) as FeatureId[];
+const FEATURE_IDS = keysOf(FEATURES);
 
 const featureOf = (settings?: Partial<ZoneFeatureParams>): FeatureId =>
   settings?.feature ?? "direct";

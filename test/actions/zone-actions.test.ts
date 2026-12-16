@@ -211,6 +211,21 @@ describe("mute toggle", () => {
   });
 });
 
+describe("mute and unmute", () => {
+  it.each([
+    ["true", "true"],
+    ["false", "false"],
+    [undefined, "true"],
+  ])("the choice %s sends enable=%s without reading the device", async (action, sent) => {
+    const device = mockDevice();
+
+    const key = await press(new SetMuteAction(), { zone: "main", action });
+
+    expect(device.paths()).toEqual([`/v1/main/setMute?enable=${sent}`]);
+    expect(key.action.showOk).toHaveBeenCalled();
+  });
+});
+
 describe("keys that are not set up yet show an alert without a request", () => {
   it.each([
     ["Sound program", new SetSoundProgramAction(), { zone: "main" }],

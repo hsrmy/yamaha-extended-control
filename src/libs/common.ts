@@ -15,6 +15,10 @@ export const toNamedItems = (
   names: Partial<Record<string, string>> = {},
 ): Item[] => toItems(ids, (id) => names[id] || toPascalCase(id));
 
+/** The keys of a table of definitions, typed as its ids. */
+export const keysOf = <T extends object>(table: T): (keyof T & string)[] =>
+  Object.keys(table) as (keyof T & string)[];
+
 /** A tuner frequency (in kHz, as the device reports it), e.g. "FM 87.50" or "AM 594". */
 export const frequencyLabel = (band: "am" | "fm", kHz: number): string =>
   band === "fm" ? `FM ${(kHz / 1000).toFixed(2)}` : `AM ${kHz}`;

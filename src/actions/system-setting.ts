@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import { toItems } from "../libs/common";
+import { keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, onOff, show } from "../libs/display";
 import { getSystemFuncIds } from "../yxc/client";
 import { alertOnError } from "../yxc/command";
@@ -33,7 +33,7 @@ type SystemSettingParams = JsonObject & {
   mode: SwitchMode;
 };
 
-const SETTING_IDS = Object.keys(SETTINGS) as SettingId[];
+const SETTING_IDS = keysOf(SETTINGS);
 
 const settingOf = (settings?: Partial<SystemSettingParams>): SettingId =>
   settings?.setting ?? "speaker_a";

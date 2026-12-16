@@ -4,6 +4,7 @@ import type { GlobalSettings } from "../types/settings";
 import type {
   GetFeaturesResponse,
   GetSoundProgramListResponse,
+  PresetSource,
   RangeStep,
   SourceId,
   SystemFuncId,
@@ -127,7 +128,7 @@ export const getSourceIds = async (): Promise<SourceId[]> => {
 };
 
 /** Preset numbers of a source, from 1 to the number the device reports. */
-export const getPresetNumbers = async (source: "tuner" | "netusb"): Promise<number[]> =>
+export const getPresetNumbers = async (source: PresetSource): Promise<number[]> =>
   numbersUpTo((await getFeatures())[source]?.preset.num ?? 0);
 
 /**

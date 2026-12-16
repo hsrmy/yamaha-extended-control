@@ -1,11 +1,11 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
-import type { ZoneId } from "../types/yxc";
-import { frequencyLabel, toItems } from "../libs/common";
+import type { PresetSource, ZoneId } from "../types/yxc";
+import { frequencyLabel, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { getPresetNumbers, getTunerPresetBands } from "../yxc/client";
 import { Command, sendYxcCommand } from "../yxc/command";
-import { PresetSource, refreshPresets } from "../yxc/events";
+import { refreshPresets } from "../yxc/events";
 import type { PresetState } from "../yxc/state";
 import { ZoneAction, zoneOf } from "./base";
 
@@ -20,7 +20,6 @@ type PresetParams = {
   num: string;
 };
 
-const SOURCES: PresetSource[] = ["tuner", "netusb"];
 const SOURCE_LABELS: Record<PresetSource, string> = { tuner: "Tuner", netusb: "Net/USB" };
 const OPERATIONS: Operation[] = ["recall", "store"];
 const OPERATION_LABELS: Record<Operation, string> = {
@@ -96,7 +95,7 @@ export class RecallPresetAction extends ZoneAction<PresetParams> {
 
   protected override datasources() {
     return {
-      getPresetSources: () => toItems(SOURCES, (source) => SOURCE_LABELS[source]),
+      getPresetSources: () => toItems(keysOf(SOURCE_LABELS), (source) => SOURCE_LABELS[source]),
       getPresetOperations: () => toItems(OPERATIONS, (operation) => OPERATION_LABELS[operation]),
       // Bands and preset counts depend on the source chosen on this key.
       getPresetBands: async (settings: Partial<PresetParams>) =>

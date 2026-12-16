@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
-import { toItems } from "../libs/common";
+import { keysOf, toItems } from "../libs/common";
 import { keyTitle, Render } from "../libs/display";
 import { getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
@@ -95,7 +95,7 @@ type SoundAdjustParams = {
   direction: Direction;
 };
 
-const PARAMETER_IDS = Object.keys(PARAMETERS) as ParameterId[];
+const PARAMETER_IDS = keysOf(PARAMETERS);
 const DIRECTIONS: Direction[] = ["up", "down"];
 
 const parameterOf = (settings?: Partial<SoundAdjustParams>): ParameterId =>
