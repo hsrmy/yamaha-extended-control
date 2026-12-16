@@ -33,6 +33,13 @@
         hot-reload
       ></sdpi-select>
     </sdpi-item>
+    <sdpi-item label="Frequency (Direct)">
+      <sdpi-textfield
+        setting="frequency"
+        placeholder="FM: 82.5 (MHz) / AM: 594 (kHz)"
+        pattern="/^[0-9]+(\.[0-9]+)?$/"
+      ></sdpi-textfield>
+    </sdpi-item>
     <sdpi-item label="Title">
       <sdpi-checkbox setting="hideState" label="Don't show the device state"></sdpi-checkbox>
     </sdpi-item>

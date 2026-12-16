@@ -16,6 +16,13 @@
         hot-reload
       ></sdpi-select>
     </sdpi-item>
+    <sdpi-item label="Frequency (Direct)">
+      <sdpi-textfield
+        setting="frequency"
+        placeholder="FM: 82.5 (MHz) / AM: 594 (kHz)"
+        pattern="/^[0-9]+(\.[0-9]+)?$/"
+      ></sdpi-textfield>
+    </sdpi-item>
     <!-- @include _state-title.html -->
   </body>
 </html>

@@ -33,6 +33,63 @@ describe("TunerAction", () => {
     expect(device.paths()).toEqual(["/v1/tuner/getPlayInfo", expected]);
   });
 
+  const FEATURES = {
+    "/v1/system/getFeatures": {
+      response_code: 0,
+      tuner: {
+        func_list: ["am", "fm"],
+        range_step: [
+          { id: "am", min: 531, max: 1611, step: 9 },
+          { id: "fm", min: 76000, max: 94900, step: 100 },
+        ],
+        preset: { type: "common", num: 40 },
+      },
+    },
+  };
+
+  it.each([
+    ["direct_fm", "82.5", "/v1/tuner/setFreq?band=fm&tuning=direct&num=82500"],
+    ["direct_fm", "76", "/v1/tuner/setFreq?band=fm&tuning=direct&num=76000"],
+    ["direct_am", "594", "/v1/tuner/setFreq?band=am&tuning=direct&num=594"],
+  ])("%s tunes to %s", async (command, frequency, expected) => {
+    const device = mockDevice(FEATURES);
+
+    const key = await press(new TunerAction(), { command, frequency });
+
+    expect(device.paths()).toEqual(["/v1/system/getFeatures", expected]);
+    expect(key.action.showOk).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["direct_fm", undefined],
+    ["direct_fm", "abc"],
+    ["direct_fm", "95.0"],
+    ["direct_fm", "82.55"],
+    ["direct_am", "530"],
+    ["direct_am", "595"],
+  ])("%s alerts without tuning to %s", async (command, frequency) => {
+    const device = mockDevice(FEATURES);
+
+    const key = await press(new TunerAction(), { command, frequency });
+
+    expect(device.paths()).not.toContainEqual(expect.stringContaining("setFreq"));
+    expect(key.action.showAlert).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["direct_fm", "95.0", "FM frequency must be 76 to 94.9 MHz in 0.1 MHz steps"],
+    ["direct_am", "530", "AM frequency must be 531 to 1611 kHz in 9 kHz steps"],
+  ])("%s logs the range it accepts for %s", async (command, frequency, message) => {
+    mockDevice(FEATURES);
+
+    await press(new TunerAction(), { command, frequency });
+
+    expect(streamDeck.logger.error).toHaveBeenCalledWith(
+      "tuner command failed",
+      expect.objectContaining({ message }),
+    );
+  });
+
   it("alerts instead of tuning in DAB", async () => {
     const device = mockDevice({ "/v1/tuner/getPlayInfo": { response_code: 0, band: "dab" } });
 
@@ -54,7 +111,7 @@ describe("TunerAction", () => {
   it("lists the commands", async () => {
     const items = await askItems(new TunerAction(), "getTunerCommands");
 
-    expect(items).toHaveLength(11);
+    expect(items).toHaveLength(13);
     expect(items).toContainEqual({ label: "Seek +", value: "seek_up" });
   });
 
@@ -68,6 +125,19 @@ describe("TunerAction", () => {
   ] as const)("shows the station %j", (tunerState, expected) => {
     updateState("tuner", tunerState);
     const key = fakeKey({}, `tuner-${expected}`);
+
+    new TunerAction().onWillAppear(key as never);
+
+    expect(lastTitle(key)).toBe(expected);
+  });
+
+  it.each([
+    [{ command: "direct_fm", frequency: "82.5" }, "FM 82.50\nFM 79.20"],
+    [{ command: "direct_am", frequency: "594" }, "AM 594\nFM 79.20"],
+    [{ command: "direct_fm" }, "FM Direct\nFM 79.20"],
+  ])("shows the Direct frequency %j", (settings, expected) => {
+    updateState("tuner", { band: "fm", fm: { preset: 1, freq: 79200, tuned: true } });
+    const key = fakeKey(settings, `tuner-direct-${expected}`);
 
     new TunerAction().onWillAppear(key as never);
 

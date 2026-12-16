@@ -87,6 +87,10 @@ export const getSystemFuncIds = async (): Promise<SystemFuncId[]> =>
 export const getSystemRange = async (id: string): Promise<RangeStep | undefined> =>
   (await getFeatures()).system?.range_step?.find((range) => range.id === id);
 
+/** The frequency range of a tuner band in kHz, if the tuner has the band. */
+export const getTunerRange = async (band: "am" | "fm"): Promise<RangeStep | undefined> =>
+  (await getFeatures()).tuner?.range_step.find((range) => range.id === band);
+
 /** Speaker pattern numbers, from 1 to the number the device reports. */
 export const getSpeakerPatternNumbers = async (): Promise<number[]> =>
   numbersUpTo((await getFeatures()).system?.speaker_pattern_num ?? 0);

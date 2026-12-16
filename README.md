@@ -24,7 +24,7 @@ A [Stream Deck](https://www.elgato.com/stream-deck) plugin that controls Yamaha 
 | **Sound Adjust** | Raise or lower balance, dialogue level/lift, subwoofer volume, bass, treble, or equalizer low/mid/high by one step |
 | **Sound Mode** | Select the tone control mode, equalizer mode, audio select (input signal), surround decoder type, or the MusicCast Link settings (Link Control and Audio Delay). Bass, treble, and equalizer values only take effect when the mode is `manual` |
 | **Playback** | Net/USB or CD: play, pause, play/pause, stop, previous, next, rewind / fast forward (while held), toggle or set repeat and shuffle modes, CD tray |
-| **Tuner** | Change band (AM / FM / DAB), tune or seek up / down, next / previous preset, next / previous DAB service |
+| **Tuner** | Change band (AM / FM / DAB), tune or seek up / down, tune directly to a frequency (FM in MHz, e.g. 82.5; AM in kHz, e.g. 594), next / previous preset, next / previous DAB service |
 | **Preset** | Recall a tuner or Net/USB preset in a zone (this also switches the zone's input), or store what is playing now in a preset. The key and the preset list show each preset's name (station, item, or frequency) |
 | **Remote** | Press a cursor or menu key of the remote control (up, down, enter, return, top menu, …) |
 | **System Setting** | Turn Speaker A / B, HDMI OUT 1–3, Party Mode, Zone B volume sync, Auto Power Standby, Auto Play, or the IR sensor on, off, or toggle it |
