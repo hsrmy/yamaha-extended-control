@@ -24,6 +24,7 @@ describe("RemoteKeyAction", () => {
     ["no key", {}],
     ["an unknown kind", { key: "power:on" }],
     ["a kind without a key", { key: "cursor:" }],
+    ["a built-in property name as the kind", { key: "toString:up" }],
   ])("alerts without a request for %s", async (_name, settings) => {
     const device = mockDevice();
 

@@ -7,15 +7,7 @@
   </head>
   <body>
     <!-- @include _connection.html -->
-    <sdpi-item label="Zone">
-      <sdpi-select
-        setting="zone"
-        datasource="getZones"
-        loading="Fetching zones..."
-        placeholder="Please select"
-        hot-reload
-      ></sdpi-select>
-    </sdpi-item>
+    <!-- @include _zone.html -->
     <sdpi-item label="Action">
       <sdpi-select
         setting="action"
@@ -25,6 +17,6 @@
         hot-reload
       ></sdpi-select>
     </sdpi-item>
-    <!-- @include _state-title.html -->
+    <!-- @include _state-display.html -->
   </body>
 </html>

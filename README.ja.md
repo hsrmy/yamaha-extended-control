@@ -187,6 +187,7 @@ src/
 │   ├── system-setting.ts  # 本体全体のオン・オフ設定（スピーカー、HDMI 出力など）
 │   ├── dimmer.ts          # 本体表示の明るさ
 │   ├── speaker-pattern.ts # スピーカー設定パターン
+│   ├── signal-info.ts     # 入力音声信号のフォーマット表示
 │   └── switch.ts          # オン・オフ・トグルの共通処理
 ├── yxc/                   # アンプとの通信
 │   ├── client.ts          # HTTPクライアント、機能情報（ゾーン、入力、ソース、シーン、プリセット、サウンドプログラム）
@@ -197,7 +198,7 @@ src/
 │   ├── display.ts         # ボタンにゾーン・ソースの状態を表示
 │   └── common.ts          # ユーティリティ関数（選択肢の生成、イベント名の取得）
 ├── types/                 # TypeScript 型定義
-└── ui/                    # プロパティインスペクター。_connection.html は共通の IP・ポート欄
+└── ui/                    # プロパティインスペクター。_ で始まるファイルは共通部品 (_connection.html：IP・ポート欄、_zone.html：ゾーン選択欄、_state-display.html：状態表示の設定)
 ```
 
 ## ライセンス

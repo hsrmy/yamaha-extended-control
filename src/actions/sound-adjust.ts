@@ -154,7 +154,7 @@ export class SoundAdjustAction extends ZoneAction<SoundAdjustParams> {
     const zone = zoneOf(ev.payload.settings);
     const parameter = parameterOf(ev.payload.settings);
     if (!parameter) {
-      await sendYxcCommand(ev.action, zone, undefined);
+      await ev.action.showAlert();
       return;
     }
     const direction = ev.payload.settings?.direction ?? "up";

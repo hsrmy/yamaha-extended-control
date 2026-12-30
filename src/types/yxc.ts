@@ -41,28 +41,12 @@ export type SourceId = "netusb" | "tuner" | "cd";
 
 /** Playback sources that have presets. */
 export type PresetSource = "netusb" | "tuner";
-export type TunerBand = "am" | "fm" | "dab";
-export type TunerPresetBand = "common" | TunerBand;
+/** Tuner bands tuned by frequency. */
+export type FrequencyBand = "am" | "fm";
+export type TunerBand = FrequencyBand | "dab";
 export type PowerStatus = "on" | "standby";
-export type NetworkStandby = "off" | "on" | "auto";
 
 // ─── System ──────────────────────────────────────────────────────────────────
-
-export interface GetDeviceInfoResponse extends BaseResponse {
-  model_name?: string;
-  destination?: string;
-  device_id?: string;
-  system_id?: string;
-  system_version?: number;
-  api_version?: number;
-  netmodule_generation?: number;
-  netmodule_version?: string;
-  netmodule_checksum?: string;
-  serial_number?: string;
-  category_code?: number;
-  operation_mode?: string;
-  update_error_code?: string;
-}
 
 export type SystemFuncId =
   | "wired_lan"
@@ -221,51 +205,6 @@ export interface GetFeaturesResponse extends BaseResponse {
   clock?: ClockFeatures;
 }
 
-export interface WirelessLanInfo {
-  ssid: string;
-  type: "none" | "wep" | "wpa2-psk(aes)" | "mixed_mode";
-  key?: string;
-  ch?: number;
-  strength?: number;
-}
-
-export interface MusiccastNetworkInfo {
-  ready: boolean;
-  device_type: "root" | "node" | "leaf" | "standard" | "unknown";
-  child_num: number;
-  ch: number;
-  initial_join_running: boolean;
-}
-
-export interface MacAddress {
-  wired_lan?: string;
-  wireless_lan?: string;
-  wireless_direct?: string;
-}
-
-export interface GetNetworkStatusResponse extends BaseResponse {
-  network_name?: string;
-  connection?:
-    | "wired_lan"
-    | "wireless_lan"
-    | "wireless_direct"
-    | "extend_1"
-    | "extend_2"
-    | "extend_3"
-    | "unknown";
-  dhcp?: boolean;
-  ip_address?: string;
-  subnet_mask?: string;
-  default_gateway?: string;
-  dns_server_1?: string;
-  dns_server_2?: string;
-  wireless_lan?: WirelessLanInfo;
-  wireless_direct?: { ssid: string; type: string; key?: string };
-  musiccast_network?: MusiccastNetworkInfo;
-  mac_address?: MacAddress;
-  airplay_pin?: string;
-}
-
 export interface GetFuncStatusResponse extends BaseResponse {
   auto_power_standby?: boolean;
   ir_sensor?: boolean;
@@ -282,24 +221,6 @@ export interface GetFuncStatusResponse extends BaseResponse {
   party_mode?: boolean;
 }
 
-export interface BluetoothDevice {
-  connected?: boolean;
-  name: string;
-  type: "loudspeaker" | "headphone" | "handsfree_device" | "unknown";
-  address: string;
-}
-
-export interface GetBluetoothInfoResponse extends BaseResponse {
-  bluetooth_standby?: boolean;
-  bluetooth_tx_setting?: boolean;
-  bluetooth_device?: BluetoothDevice;
-}
-
-export interface GetBluetoothDeviceListResponse extends BaseResponse {
-  updating: boolean;
-  device_list: BluetoothDevice[];
-}
-
 export interface NameTextItem {
   id: string;
   text: string;
@@ -311,46 +232,6 @@ export interface GetNameTextResponse extends BaseResponse {
   sound_program_list?: NameTextItem[];
   id?: string;
   text?: string;
-}
-
-export interface GetLocationInfoResponse extends BaseResponse {
-  id?: string;
-  name?: string;
-  zone_list?: Partial<Record<ZoneId, boolean>>;
-  stereo_pair_status?: "none" | "master_left" | "master_right" | "slave_left" | "slave_right";
-}
-
-export interface GetStereoPairInfoResponse extends BaseResponse {
-  status?: "none" | "master_left" | "master_right" | "slave_left" | "slave_right";
-  pair_info?: {
-    alive: boolean;
-    ip_address: string;
-    mac_address: string;
-  };
-}
-
-export interface GetMacAddressFilterResponse extends BaseResponse {
-  filter: boolean;
-  address_1?: string;
-  address_2?: string;
-  address_3?: string;
-  address_4?: string;
-  address_5?: string;
-  address_6?: string;
-  address_7?: string;
-  address_8?: string;
-  address_9?: string;
-  address_10?: string;
-}
-
-export interface AdvancedSettingsItem {
-  id: "system_reboot" | "auto_play" | "ir_sensor";
-  link_list: ("for_websettings" | "for_musiccast_app")[];
-}
-
-export interface GetAdvancedFeaturesResponse extends BaseResponse {
-  web_settings_list?: string[];
-  advanced_settings_list?: AdvancedSettingsItem[];
 }
 
 // ─── Zone ─────────────────────────────────────────────────────────────────────
@@ -524,67 +405,6 @@ export interface GetNetusbPlayInfoResponse extends BaseResponse {
   attribute?: number;
 }
 
-export interface ListItem {
-  text: string;
-  subtexts?: string[];
-  thumbnail?: string;
-  attribute: number;
-  appearance?: string[];
-}
-
-export interface GetListInfoResponse extends BaseResponse {
-  input?: string;
-  menu_layer?: number;
-  max_line?: number;
-  index?: number;
-  playing_index?: number;
-  menu_name?: string;
-  list_info?: ListItem[];
-}
-
-export interface RecentItem {
-  input: string;
-  text: string;
-  albumart_url: string;
-  play_count: number;
-  attribute?: number;
-}
-
-export interface GetRecentInfoResponse extends BaseResponse {
-  recent_info: RecentItem[];
-}
-
-export interface QobuzQualityItem {
-  value: "hr_192_24" | "hr_96_24" | "cd_44_16" | "mp3_320";
-  attribute: number;
-}
-
-export interface GetNetusbSettingsResponse extends BaseResponse {
-  qobuz?: {
-    quality: {
-      value: string;
-      value_list: QobuzQualityItem[];
-    };
-  };
-}
-
-export interface ServiceAccountItem {
-  id: string;
-  registered: boolean;
-  login_status: string;
-  username?: string;
-  type?: "formal" | "trial" | "unpaid" | "expired";
-  trial_time_left?: number;
-}
-
-export interface GetAccountStatusResponse extends BaseResponse {
-  service_list: ServiceAccountItem[];
-}
-
-export interface GetPlayDescriptionResponse extends BaseResponse {
-  description?: string;
-}
-
 // ─── CD ───────────────────────────────────────────────────────────────────────
 
 export type CdRepeatMode = "off" | "one" | "all" | "folder" | "a-b";
@@ -605,50 +425,6 @@ export interface GetCdPlayInfoResponse extends BaseResponse {
   artist?: string;
   album?: string;
   track?: string;
-}
-
-// ─── Clock ────────────────────────────────────────────────────────────────────
-
-export interface AlarmPreset {
-  type: string;
-  num: number;
-  netusb_info?: { input: string; text: string };
-  tuner_info?: {
-    band: TunerBand | "unknown";
-    number: number;
-    hd_program?: number;
-  };
-}
-
-export interface AlarmDaySettings {
-  enable: boolean;
-  time: string;
-  beep?: boolean;
-  playback_type?: "resume" | "preset";
-  resume?: { input: string };
-  preset?: AlarmPreset;
-  snooze?: boolean;
-}
-
-export interface GetClockSettingsResponse extends BaseResponse {
-  auto_sync?: boolean;
-  format?: "12h" | "24h";
-  alarm?: {
-    alarm_on: boolean;
-    volume: number;
-    fade_interval: number;
-    fade_type: number;
-    mode: string;
-    repeat?: boolean;
-    oneday?: AlarmDaySettings;
-    sunday?: AlarmDaySettings;
-    monday?: AlarmDaySettings;
-    tuesday?: AlarmDaySettings;
-    wednesday?: AlarmDaySettings;
-    thursday?: AlarmDaySettings;
-    friday?: AlarmDaySettings;
-    saturday?: AlarmDaySettings;
-  };
 }
 
 // ─── Events ───────────────────────────────────────────────────────────────────

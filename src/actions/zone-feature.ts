@@ -4,7 +4,7 @@ import type { ZoneId } from "../types/yxc";
 import { keyIn, keysOf, toItems } from "../libs/common";
 import { IsOn, keyTitle, onOff, Render } from "../libs/display";
 import type { ZoneState } from "../yxc/state";
-import { alertOnError, sendYxcCommand } from "../yxc/command";
+import { alertOnError } from "../yxc/command";
 import { refreshZone } from "../yxc/events";
 import { supportedOnly, ZoneAction, zoneOf } from "./base";
 import { sendSwitch, SWITCH_MODES, SwitchMode } from "./switch";
@@ -64,7 +64,7 @@ export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
     const zone = zoneOf(ev.payload.settings);
     const feature = featureOf(ev.payload.settings);
     if (!feature) {
-      await sendYxcCommand(ev.action, zone, undefined);
+      await ev.action.showAlert();
       return;
     }
     const mode = ev.payload.settings?.mode ?? "toggle";

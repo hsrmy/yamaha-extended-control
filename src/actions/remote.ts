@@ -1,7 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 
 import type { ZoneId } from "../types/yxc";
-import { toPascalCase } from "../libs/common";
+import { keyIn, toPascalCase } from "../libs/common";
 import type { Item } from "../types/sdpi";
 import { getZoneFeatures } from "../yxc/client";
 import { Command, sendYxcCommand } from "../yxc/command";
@@ -22,10 +22,11 @@ const KINDS: Record<KeyKind, { endpoint: string; param: string; label: string }>
 
 /** The command for a stored key, or undefined if it is not set or not valid. */
 const commandFor = (key: string | undefined): Command | undefined => {
-  const [kind, value] = key?.split(":") ?? [];
-  if (!kind || !(kind in KINDS) || !value) return undefined;
+  const [prefix, value] = key?.split(":") ?? [];
+  const kind = keyIn(KINDS, prefix);
+  if (!kind || !value) return undefined;
 
-  const { endpoint, param } = KINDS[kind as KeyKind];
+  const { endpoint, param } = KINDS[kind];
   return { name: endpoint, params: { [param]: value } };
 };
 

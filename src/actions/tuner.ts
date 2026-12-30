@@ -1,6 +1,7 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
+import type { FrequencyBand } from "../types/yxc";
 import { frequencyLabel, keyIn, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { getTunerRange } from "../yxc/client";
@@ -16,7 +17,7 @@ type CommandDef = {
   /** setFreq `tuning` value; the band is taken from the tuner's current state. */
   | { tuning: "up" | "down" | "auto_up" | "auto_down" }
   /** Tunes to the key's frequency setting in this band. */
-  | { direct: "am" | "fm" }
+  | { direct: FrequencyBand }
 );
 
 const setBand = (band: string): Command => ({ name: "setBand", params: { band } });
@@ -54,14 +55,17 @@ const commandOf = (settings?: Partial<TunerParams>): CommandId | undefined =>
   keyIn(COMMANDS, settings?.command ?? "preset_next");
 
 /** The frequency setting in kHz, the unit the device uses for both bands; undefined if not a number. */
-export const directKHz = (band: "am" | "fm", frequency: string | undefined): number | undefined => {
+export const directKHz = (
+  band: FrequencyBand,
+  frequency: string | undefined,
+): number | undefined => {
   if (!frequency || !/^\d+(\.\d+)?$/.test(frequency.trim())) return undefined;
   const value = Number(frequency);
   return band === "fm" ? Math.round(value * 1000) : value;
 };
 
 /** Throws unless the tuner can tune `band` to `kHz`. */
-const checkDirect = async (band: "am" | "fm", kHz: number | undefined): Promise<number> => {
+const checkDirect = async (band: FrequencyBand, kHz: number | undefined): Promise<number> => {
   const range = await getTunerRange(band);
   if (!range) throw new Error(`The tuner has no ${band.toUpperCase()} band`);
   if (
@@ -139,7 +143,7 @@ export class TunerAction extends DeviceAction<TunerParams> {
   override async onKeyDown(ev: KeyDownEvent<TunerParams>): Promise<void> {
     const id = commandOf(ev.payload.settings);
     if (!id) {
-      await sendYxcCommand(ev.action, "tuner", undefined);
+      await ev.action.showAlert();
       return;
     }
 

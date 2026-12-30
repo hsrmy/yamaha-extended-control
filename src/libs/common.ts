@@ -1,4 +1,5 @@
 import type { Item } from "../types/sdpi";
+import type { FrequencyBand } from "../types/yxc";
 
 export const toPascalCase = (str: string): string =>
   str
@@ -33,7 +34,7 @@ export const keyIn = <T extends object>(
     : undefined;
 
 /** A tuner frequency (in kHz, as the device reports it), e.g. "FM 87.50" or "AM 594". */
-export const frequencyLabel = (band: "am" | "fm", kHz: number): string =>
+export const frequencyLabel = (band: FrequencyBand, kHz: number): string =>
   band === "fm" ? `FM ${(kHz / 1000).toFixed(2)}` : `AM ${kHz}`;
 
 /** The `event` name of a Property Inspector message, if it has one. */

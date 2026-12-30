@@ -4,7 +4,7 @@ import type { JsonObject } from "@elgato/utils";
 import { keyIn, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, onOff, show } from "../libs/display";
 import { getSystemFuncIds } from "../yxc/client";
-import { alertOnError, sendYxcCommand } from "../yxc/command";
+import { alertOnError } from "../yxc/command";
 import { refreshSystem } from "../yxc/events";
 import { DeviceAction } from "./base";
 import { sendSwitch, SWITCH_MODES, SwitchMode } from "./switch";
@@ -66,7 +66,7 @@ export class SystemSettingAction extends DeviceAction<SystemSettingParams> {
   override async onKeyDown(ev: KeyDownEvent<SystemSettingParams>): Promise<void> {
     const setting = settingOf(ev.payload.settings);
     if (!setting) {
-      await sendYxcCommand(ev.action, "system", undefined);
+      await ev.action.showAlert();
       return;
     }
     const mode = ev.payload.settings?.mode ?? "toggle";

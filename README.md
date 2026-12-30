@@ -187,6 +187,7 @@ src/
 │   ├── system-setting.ts  # Device-wide on/off settings (speakers, HDMI out, …)
 │   ├── dimmer.ts          # Front display brightness
 │   ├── speaker-pattern.ts # Speaker setting pattern
+│   ├── signal-info.ts     # Input audio signal format display
 │   └── switch.ts          # Shared on / off / toggle logic
 ├── yxc/                   # Communication with the device
 │   ├── client.ts          # HTTP client, features (zones, inputs, sources, scenes, presets, sound programs)
@@ -197,7 +198,7 @@ src/
 │   ├── display.ts         # Shows zone / source state on keys
 │   └── common.ts          # Utility functions (dropdown items, event names)
 ├── types/                 # TypeScript type definitions
-└── ui/                    # Property Inspector pages; _connection.html is the shared IP / port fields
+└── ui/                    # Property Inspector pages; files starting with _ are shared parts (_connection.html: IP / port, _zone.html: zone, _state-display.html: device state display)
 ```
 
 ## License
