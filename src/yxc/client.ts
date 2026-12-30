@@ -30,22 +30,23 @@ const getEndpoint = async (): Promise<string> => {
   return `http://${host}/YamahaExtendedControl`;
 };
 
-/**
- * GETs a YXC path such as `/v1/main/getStatus` and returns the parsed body.
- * The caller checks `response_code`.
- */
-export const yxcGet = async <T>(path: string): Promise<T> => {
-  const endpoint = await getEndpoint();
+const getFrom = async <T>(endpoint: string, path: string): Promise<T> => {
   const res = await fetch(`${endpoint}${path}`, { headers: APP_HEADERS });
   return (await res.json()) as T;
 };
 
+/**
+ * GETs a YXC path such as `/v1/main/getStatus` and returns the parsed body.
+ * The caller checks `response_code`.
+ */
+export const yxcGet = async <T>(path: string): Promise<T> => getFrom(await getEndpoint(), path);
+
 /** 1, 2, … `count`; empty when `count` is 0. */
 const numbersUpTo = (count: number): number[] => Array.from({ length: count }, (_, i) => i + 1);
 
-const getFeatures = async (): Promise<GetFeaturesResponse> => {
+const fetchFeatures = async (endpoint: string): Promise<GetFeaturesResponse> => {
   try {
-    const data = await yxcGet<GetFeaturesResponse>("/v1/system/getFeatures");
+    const data = await getFrom<GetFeaturesResponse>(endpoint, "/v1/system/getFeatures");
 
     if (data.response_code !== 0) {
       throw new Error(`getFeatures failed with response_code ${data.response_code}`);
@@ -56,6 +57,25 @@ const getFeatures = async (): Promise<GetFeaturesResponse> => {
     streamDeck.logger.error("Error fetching YXC features:", error);
     throw error;
   }
+};
+
+/** The getFeatures requests that have not been answered yet, by endpoint. */
+const pendingFeatures = new Map<string, Promise<GetFeaturesResponse>>();
+
+/**
+ * Loads the device's features. Callers that ask at the same time share one
+ * request. The answer is not kept, so a later call sees changes, and requests
+ * are shared per endpoint, so a new device address never gets the old
+ * device's features.
+ */
+const getFeatures = async (): Promise<GetFeaturesResponse> => {
+  const endpoint = await getEndpoint();
+  const pending = pendingFeatures.get(endpoint);
+  if (pending) return pending;
+
+  const request = fetchFeatures(endpoint).finally(() => pendingFeatures.delete(endpoint));
+  pendingFeatures.set(endpoint, request);
+  return request;
 };
 
 /** Zones the device has: "main" followed by "zone2" … up to `zone_num`. */

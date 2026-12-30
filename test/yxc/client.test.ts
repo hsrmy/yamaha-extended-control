@@ -17,7 +17,7 @@ import {
   valuesInRange,
   yxcGet,
 } from "../../src/yxc/client";
-import { features, mockDevice } from "../helpers";
+import { deviceOffline, features, mockDevice } from "../helpers";
 
 const getGlobalSettings = jest.mocked(streamDeck.settings.getGlobalSettings);
 
@@ -123,6 +123,48 @@ describe("features", () => {
 
     await expect(getZoneIds()).rejects.toThrow("response_code 3");
     expect(streamDeck.logger.error).toHaveBeenCalled();
+  });
+});
+
+describe("getFeatures requests", () => {
+  const PATH = "/v1/system/getFeatures";
+
+  it("are shared by calls made at the same time, but the answer is not kept", async () => {
+    const device = mockDevice({ [PATH]: features() });
+
+    await Promise.all([getZoneIds(), getSourceIds(), getInputIds()]);
+    expect(device.paths()).toEqual([PATH]);
+
+    await getZoneIds();
+    expect(device.paths()).toEqual([PATH, PATH]);
+  });
+
+  it("are not shared between device addresses", async () => {
+    getGlobalSettings
+      .mockResolvedValueOnce({ ipAddress: "192.0.2.8", port: 80 })
+      .mockResolvedValueOnce({ ipAddress: "192.0.2.9", port: 80 });
+    const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+      Response.json(
+        features({
+          system: { zone_num: (url as string).includes("192.0.2.8") ? 1 : 2, input_list: [] },
+        }),
+      ),
+    );
+
+    await expect(Promise.all([getZoneIds(), getZoneIds()])).resolves.toEqual([
+      ["main"],
+      ["main", "zone2"],
+    ]);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("fail for every caller, and are sent again by the next call", async () => {
+    deviceOffline();
+    const results = await Promise.allSettled([getZoneIds(), getSourceIds()]);
+    expect(results.map((result) => result.status)).toEqual(["rejected", "rejected"]);
+
+    mockDevice({ [PATH]: features() });
+    await expect(getZoneIds()).resolves.toEqual(["main", "zone2"]);
   });
 });
 
