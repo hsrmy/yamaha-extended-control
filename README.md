@@ -38,7 +38,7 @@ All actions support multi-zone devices (main, zone2, zone3, …).
 
 - Keys show the current state of the device: power, volume, input, playback status, tuner station, and so on.
 - Power, Mute, Zone Feature, and System Setting keys switch between a bright "on" image and a dim "off" image. You can replace either image per state in Stream Deck.
-- To use your own title instead of the state, check **Don't show the device state** in the key's settings. The on and off images still follow the device.
+- To stop a key from following the device, check **Don't show the device state** in its settings. You can then use your own title, and keys with on and off images always show the on image.
 - Zone, input, and sound program choices in the settings, and the Input and Sound Program keys, use the names set on the device (e.g. "Living Room", "BD Player").
 - The plugin listens for YXC event notifications on UDP port **41100**, so keys follow changes made with the remote or other apps. The device must be able to send packets to your computer on that port.
 

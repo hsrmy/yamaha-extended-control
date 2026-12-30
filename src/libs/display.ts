@@ -18,8 +18,12 @@ export type TitleTarget = {
   setState?: (state: 0 | 1) => Promise<void>;
 };
 
-/** Shows some state on the key `id`; see {@link show}. */
-export type Binder = (id: string, target: TitleTarget) => void;
+/**
+ * Shows some state on the key `id`; see {@link show}. With `hideState`, the
+ * key does not follow the state: its title is left alone, and an action with
+ * on / off images keeps the "on" one.
+ */
+export type Binder = (id: string, target: TitleTarget, hideState?: boolean) => void;
 
 type Binding = {
   topic: Topic;
@@ -46,7 +50,14 @@ export const show =
     render: (state: TopicState[K]) => string,
     isOn?: IsOn<TopicState[K]>,
   ): Binder =>
-  (id, target) => {
+  (id, target, hideState = false) => {
+    if (hideState) {
+      unbindDisplay(id);
+      // Only actions with `isOn` have a second image to select.
+      if (isOn) target.setState?.(1).catch(logError("setState failed"));
+      return;
+    }
+
     const draw = (): void => {
       const state = getState(topic);
       target.setTitle(render(state)).catch(logError("setTitle failed"));
