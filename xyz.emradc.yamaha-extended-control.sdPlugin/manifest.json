@@ -348,8 +348,7 @@
     }
   ],
   "Nodejs": {
-    "Version": "24",
-    "Debug": "enabled"
+    "Version": "24"
   },
   "UUID": "xyz.emradc.yamaha-extended-control"
 }
