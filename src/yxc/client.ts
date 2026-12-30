@@ -24,6 +24,13 @@ const APP_HEADERS = {
   "X-AppPort": String(EVENT_PORT),
 };
 
+/**
+ * How long to wait for an answer. The device is on the local network, so one
+ * that takes longer is not responding; without a limit, every caller sharing
+ * a getFeatures request would wait with it.
+ */
+const TIMEOUT_MS = 5000;
+
 const getEndpoint = async (): Promise<string> => {
   const { ipAddress, port } = await streamDeck.settings.getGlobalSettings<GlobalSettings>();
   const host = Number(port) === 80 ? ipAddress : `${ipAddress}:${port}`;
@@ -31,13 +38,17 @@ const getEndpoint = async (): Promise<string> => {
 };
 
 const getFrom = async <T>(endpoint: string, path: string): Promise<T> => {
-  const res = await fetch(`${endpoint}${path}`, { headers: APP_HEADERS });
+  const res = await fetch(`${endpoint}${path}`, {
+    headers: APP_HEADERS,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
   return (await res.json()) as T;
 };
 
 /**
  * GETs a YXC path such as `/v1/main/getStatus` and returns the parsed body.
- * The caller checks `response_code`.
+ * The caller checks `response_code`. Throws when the device does not answer in
+ * time.
  */
 export const yxcGet = async <T>(path: string): Promise<T> => getFrom(await getEndpoint(), path);
 

@@ -17,7 +17,7 @@ import {
   valuesInRange,
   yxcGet,
 } from "../../src/yxc/client";
-import { deviceOffline, features, mockDevice } from "../helpers";
+import { deviceOffline, features, flush, mockDevice } from "../helpers";
 
 const getGlobalSettings = jest.mocked(streamDeck.settings.getGlobalSettings);
 
@@ -46,6 +46,46 @@ describe("yxcGet", () => {
       "http://192.0.2.9:8080/YamahaExtendedControl/v1/system/getDeviceInfo",
       expect.anything(),
     );
+  });
+});
+
+describe("a device that does not answer", () => {
+  /** Never answers; fails only when the request is aborted, as the real fetch does. */
+  const neverAnswers = () =>
+    jest.spyOn(globalThis, "fetch").mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          signal?.addEventListener("abort", () => reject(signal.reason as Error));
+        }),
+    );
+
+  it("fails the request after 5 seconds", async () => {
+    const timer = new AbortController();
+    const timeout = jest.spyOn(AbortSignal, "timeout").mockReturnValue(timer.signal);
+    neverAnswers();
+
+    const request = yxcGet("/v1/main/getStatus");
+    const result = expect(request).rejects.toThrow("timed out");
+    await flush();
+    timer.abort(new DOMException("timed out", "TimeoutError"));
+
+    await result;
+    expect(timeout).toHaveBeenCalledWith(5000);
+  });
+
+  it("does not block getFeatures once the shared request has timed out", async () => {
+    const timer = new AbortController();
+    jest.spyOn(AbortSignal, "timeout").mockReturnValueOnce(timer.signal);
+    neverAnswers();
+
+    const results = Promise.allSettled([getZoneIds(), getSourceIds()]);
+    await flush();
+    timer.abort(new DOMException("timed out", "TimeoutError"));
+    expect((await results).map((result) => result.status)).toEqual(["rejected", "rejected"]);
+
+    mockDevice({ "/v1/system/getFeatures": features() });
+    await expect(getZoneIds()).resolves.toEqual(["main", "zone2"]);
   });
 });
 
