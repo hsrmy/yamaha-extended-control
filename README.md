@@ -38,7 +38,7 @@ All actions support multi-zone devices (main, zone2, zone3, …).
 
 - Keys show the current state of the device: power, volume, input, playback status, tuner station, and so on.
 - Power, Mute, Zone Feature, and System Setting keys switch between a bright "on" image and a dim "off" image. You can replace either image per state in Stream Deck.
-- To stop a key from following the device, check **Don't show the device state** in its settings. You can then use your own title, and keys with on and off images always show the on image.
+- To stop a key from following the device, check **Don't show the device state** in its settings. You can then use your own title, and keys with on and off images keep the one chosen in **Image (state not shown)** (the on image by default).
 - Zone, input, and sound program choices in the settings, and the Input and Sound Program keys, use the names set on the device (e.g. "Living Room", "BD Player").
 - The plugin listens for YXC event notifications on UDP port **41100**, so keys follow changes made with the remote or other apps. The device must be able to send packets to your computer on that port.
 
@@ -198,7 +198,7 @@ src/
 │   ├── display.ts         # Shows zone / source state on keys
 │   └── common.ts          # Utility functions (dropdown items, event names)
 ├── types/                 # TypeScript type definitions
-└── ui/                    # Property Inspector pages; files starting with _ are shared parts (_connection.html: IP / port, _zone.html: zone, _state-display.html: device state display)
+└── ui/                    # Property Inspector pages; files starting with _ are shared parts (_connection.html: IP / port, _zone.html: zone, _state-display.html: device state display, _fixed-image.html: image while the state is not shown)
 ```
 
 ## License

@@ -10,7 +10,7 @@ import type { JsonObject, JsonValue } from "@elgato/utils";
 import type { Item } from "../types/sdpi";
 import type { ZoneFeatures, ZoneId } from "../types/yxc";
 import { eventOf, toNamedItems } from "../libs/common";
-import { Binder, IsOn, Render, show, unbindDisplay } from "../libs/display";
+import { Binder, ImageState, IsOn, Render, show, unbindDisplay } from "../libs/display";
 import { getZoneFeatures, getZoneIds } from "../yxc/client";
 import { refreshNames } from "../yxc/events";
 import { getState } from "../yxc/state";
@@ -32,8 +32,15 @@ export const NOT_AVAILABLE: Item = {
   disabled: true,
 };
 
-/** Whether the key is set not to show the device state in its title and image. */
-const hidesState = (settings: Partial<JsonObject>): boolean => settings.hideState === true;
+/**
+ * The image a key keeps when it is set not to show the device state, or
+ * undefined when it shows the state. Keys set up before the image could be
+ * chosen have no `fixedImage` and keep the "on" one.
+ */
+const fixedImageOf = (settings: Partial<JsonObject>): ImageState | undefined => {
+  if (settings.hideState !== true) return undefined;
+  return settings.fixedImage === "off" ? 0 : 1;
+};
 
 /** The zone a key controls; "main" until one is chosen. */
 export const zoneOf = (settings?: { zone?: ZoneId }): ZoneId => settings?.zone ?? "main";
@@ -157,9 +164,9 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
       return;
     }
 
-    const hideState = hidesState(settings);
-    binder(action.id, action, hideState);
-    if (!hideState) return;
+    const fixedImage = fixedImageOf(settings);
+    binder(action.id, action, fixedImage);
+    if (fixedImage === undefined) return;
 
     // Clearing the title brings back the one from the manifest, and Stream
     // Deck keeps a custom title the user typed over either one.

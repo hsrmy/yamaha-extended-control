@@ -359,6 +359,37 @@ describe("keys set not to show the device state", () => {
     action.onWillDisappear(key as never);
   });
 
+  it("keep the off image when it is chosen, and switch when the choice changes", async () => {
+    updateState("zone4", { power: "on" });
+    const action = new SetPowerAction();
+    const settings = { zone: "zone4", hideState: true, fixedImage: "off" };
+    const key = fakeKey(settings, "fixed-off");
+
+    action.onWillAppear(key as never);
+    updateState("zone4", { power: "standby" });
+    updateState("zone4", { power: "on" });
+    expect(key.action.setState.mock.calls).toEqual([[0]]);
+
+    await action.onDidReceiveSettings({
+      ...key,
+      payload: { settings: { ...settings, fixedImage: "on" } },
+    } as never);
+    expect(lastState(key)).toBe(1);
+    action.onWillDisappear(key as never);
+  });
+
+  it("ignore the chosen image while the state is shown", () => {
+    updateState("zone4", { power: "on" });
+    const action = new SetPowerAction();
+    const key = fakeKey({ zone: "zone4", fixedImage: "off" }, "fixed-unused");
+
+    action.onWillAppear(key as never);
+
+    expect(lastState(key)).toBe(1);
+    expect(lastTitle(key)).toBe("Power\non");
+    action.onWillDisappear(key as never);
+  });
+
   it("do not select an image on actions that have only one", () => {
     const action = new SetVolumeAction();
     const key = fakeKey({ zone: "zone4", hideState: true }, "hidden-one-image");

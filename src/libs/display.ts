@@ -8,22 +8,24 @@ export type Render = (state: ZoneState) => string;
 /** Tells whether a state is "on", or undefined when it is not known yet. */
 export type IsOn<S> = (state: S) => boolean | undefined;
 
+/** Which of an action's two images is shown: 0 = off, 1 = on. */
+export type ImageState = 0 | 1;
+
 /**
  * The part of a key action that status display needs. `setState` switches
- * between the action's two images (0 = off, 1 = on); keys have it, dials
- * do not.
+ * between the action's two images; keys have it, dials do not.
  */
 export type TitleTarget = {
   setTitle: (title: string) => Promise<void>;
-  setState?: (state: 0 | 1) => Promise<void>;
+  setState?: (state: ImageState) => Promise<void>;
 };
 
 /**
- * Shows some state on the key `id`; see {@link show}. With `hideState`, the
+ * Shows some state on the key `id`; see {@link show}. With `fixedImage`, the
  * key does not follow the state: its title is left alone, and an action with
- * on / off images keeps the "on" one.
+ * on / off images keeps that one.
  */
-export type Binder = (id: string, target: TitleTarget, hideState?: boolean) => void;
+export type Binder = (id: string, target: TitleTarget, fixedImage?: ImageState) => void;
 
 type Binding = {
   topic: Topic;
@@ -50,11 +52,11 @@ export const show =
     render: (state: TopicState[K]) => string,
     isOn?: IsOn<TopicState[K]>,
   ): Binder =>
-  (id, target, hideState = false) => {
-    if (hideState) {
+  (id, target, fixedImage) => {
+    if (fixedImage !== undefined) {
       unbindDisplay(id);
       // Only actions with `isOn` have a second image to select.
-      if (isOn) target.setState?.(1).catch(logError("setState failed"));
+      if (isOn) target.setState?.(fixedImage).catch(logError("setState failed"));
       return;
     }
 
