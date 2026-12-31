@@ -100,7 +100,7 @@ npm run package   # creates dist/xyz.emradc.yamaha-extended-control.streamDeckPl
 
 ## Configuration
 
-Open the **Global Settings** panel (plugin icon in the Stream Deck category) and enter:
+Place any of the plugin's actions on a key, select the key, and enter the following in its settings. All keys share these values, so you only need to enter them once:
 
 | Field | Description | Default |
 |-------|-------------|---------|
