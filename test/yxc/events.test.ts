@@ -11,6 +11,7 @@ const fakeSocket = {
     return fakeSocket;
   }),
   bind: jest.fn((_port: number, onListening?: () => void) => onListening?.()),
+  close: jest.fn(),
 };
 const createSocket = jest.fn((_type: string) => fakeSocket);
 jest.doMock("node:dgram", () => ({ createSocket }));
@@ -54,7 +55,7 @@ const DEVICE = {
 // startSync keeps a socket and a timer for the whole run, so it is tested
 // once, first; the later tests reuse that socket.
 describe("startSync", () => {
-  it("listens on UDP 41100, loads every zone and source, and re-syncs every 5 minutes", async () => {
+  it("listens on UDP 41100, loads every zone and source, re-syncs every 5 minutes, and recovers the socket", async () => {
     jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
     const device = mockDevice(DEVICE);
 
@@ -86,6 +87,16 @@ describe("startSync", () => {
     jest.advanceTimersByTime(5 * 60 * 1000);
     await flush();
     expect(device.paths()).toContain("/v1/main/getStatus");
+    expect(createSocket).toHaveBeenCalledTimes(1);
+
+    // When the socket fails, the next re-sync opens another one, once.
+    handlers.error(new Error("bind EADDRINUSE"));
+    expect(fakeSocket.close).toHaveBeenCalledTimes(1);
+    expect(createSocket).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(2 * 5 * 60 * 1000);
+    await flush();
+    expect(createSocket).toHaveBeenCalledTimes(2);
+    expect(fakeSocket.bind).toHaveBeenCalledTimes(2);
   });
 
   it("refreshes again but keeps one socket and one timer when called again", async () => {

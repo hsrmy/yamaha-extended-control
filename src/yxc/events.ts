@@ -125,8 +125,11 @@ const handleEventMessage = (message: Buffer): void => {
   handleSourceEvents(data);
 };
 
+/** Drops the socket, so the next keep-alive opens a new one (e.g. once the port is free). */
 const handleSocketError = (error: Error): void => {
   streamDeck.logger.error("Event listener error", error);
+  socket?.close();
+  socket = undefined;
 };
 
 const handleListening = (): void => {
@@ -142,8 +145,12 @@ const startEventListener = (): void => {
   socket.bind(EVENT_PORT, handleListening);
 };
 
-/** Re-subscribes to events and refreshes the state before the device's 10-minute timeout. */
+/**
+ * Re-subscribes to events and refreshes the state before the device's
+ * 10-minute timeout. Listens again if the listener failed.
+ */
 const keepSubscriptionAlive = (): void => {
+  startEventListener();
   refreshAll().catch(logged("Keep-alive failed", {}));
 };
 
