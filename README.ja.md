@@ -46,6 +46,7 @@ Yamaha AVアンプを Yamaha Extended Control (YXC) API 経由で操作する [S
 
 - 選択肢には、アンプにあるものだけを出します。機種が対応していない機能などは出ません。
 - 1つもない場合は「Not available on this device」と表示します。
+- アンプが応答しない場合は「Could not reach the device」と表示します。IP アドレスやポートを変更すると、一覧を読み込み直します。
 
 ### チェックマークが出ても何も変わらないとき
 

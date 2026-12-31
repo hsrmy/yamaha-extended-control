@@ -32,6 +32,16 @@ export const NOT_AVAILABLE: Item = {
   disabled: true,
 };
 
+/** Shown like NOT_AVAILABLE when a list cannot be loaded, so the dropdown stops waiting for it. */
+export const UNREACHABLE: Item = {
+  label: "Could not reach the device",
+  value: "",
+  disabled: true,
+};
+
+/** The last request for each datasource; answers to earlier ones are out of date. */
+const latestRequests = new Map<string, symbol>();
+
 /**
  * The image a key keeps when it is set not to show the device state, or
  * undefined when it shows the state. Keys set up before the image could be
@@ -77,6 +87,17 @@ export const availableSources = async <S extends SourceId>(ids: readonly S[]): P
 /** Zones labelled with their room names, e.g. "Living Room". */
 const zoneItems = async (): Promise<Item[]> =>
   toNamedItems(await getZoneIds(), (await currentNames()).zone);
+
+/** Items to show for a list, also when it is empty or cannot be loaded. */
+const loadItems = async (event: string, load: () => Item[] | Promise<Item[]>): Promise<Item[]> => {
+  try {
+    const items = await load();
+    return items.length > 0 ? items : [NOT_AVAILABLE];
+  } catch (error) {
+    streamDeck.logger.error(`${event} failed`, error);
+    return [UNREACHABLE];
+  }
+};
 
 /**
  * Base for all actions.
@@ -138,6 +159,19 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
   }
 
   /**
+   * Sends every list again when the open Property Inspector is for one of
+   * this action's keys, because the device address changed.
+   */
+  async resendItems(): Promise<void> {
+    const id = streamDeck.ui.action?.id;
+    const settings = id === undefined ? undefined : this.lastSettings.get(id);
+    if (!settings) return;
+
+    const events = ["getZones", ...Object.keys(this.datasources())];
+    await Promise.all(events.map((event) => this.sendItems(event, settings)));
+  }
+
+  /**
    * Sends the items of the datasource `event` to the Property Inspector.
    * Dropdowns with `hot-reload` replace their items with them, so call this
    * when a choice the list depends on changes.
@@ -146,12 +180,15 @@ export abstract class DeviceAction<T extends JsonObject> extends SingletonAction
     const source = event === "getZones" ? zoneItems : this.datasources()[event];
     if (!source) return;
 
+    // A wrong address takes seconds to fail, and must not replace the list
+    // loaded from the right one in the meantime.
+    const request = Symbol(event);
+    latestRequests.set(event, request);
+
     try {
-      const items = await source(settings);
-      await streamDeck.ui.sendToPropertyInspector({
-        event,
-        items: items.length > 0 ? items : [NOT_AVAILABLE],
-      });
+      const items = await loadItems(event, () => source(settings));
+      if (latestRequests.get(event) !== request) return;
+      await streamDeck.ui.sendToPropertyInspector({ event, items });
     } catch (error) {
       streamDeck.logger.error(`${event} failed`, error);
     }

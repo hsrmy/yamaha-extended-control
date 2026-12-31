@@ -24,19 +24,7 @@ import { startSync } from "./yxc/events";
 
 streamDeck.logger.setLevel("info");
 
-/**
- * Called when the device address is changed in the Property Inspector.
- * Loads the state of the new device; the listener and timer keep running.
- */
-const handleGlobalSettings = (ev: DidReceiveGlobalSettingsEvent<GlobalSettings>): void => {
-  const { ipAddress, port } = ev.settings;
-  streamDeck.logger.info(`Received global settings: ${ipAddress}:${port || DEFAULT_PORT}`);
-  startSync();
-};
-
-streamDeck.settings.onDidReceiveGlobalSettings(handleGlobalSettings);
-
-for (const action of [
+const actions = [
   new SetPowerAction(),
   new SetVolumeAction(),
   new SetMuteAction(),
@@ -56,9 +44,23 @@ for (const action of [
   new SetDimmerAction(),
   new SetSpeakerPatternAction(),
   new SignalInfoAction(),
-]) {
-  streamDeck.actions.registerAction(action);
-}
+];
+
+/**
+ * Called when the device address is changed in the Property Inspector.
+ * Loads the state of the new device, and its choices for the open settings;
+ * the listener and timer keep running.
+ */
+const handleGlobalSettings = (ev: DidReceiveGlobalSettingsEvent<GlobalSettings>): void => {
+  const { ipAddress, port } = ev.settings;
+  streamDeck.logger.info(`Received global settings: ${ipAddress}:${port || DEFAULT_PORT}`);
+  startSync();
+  for (const action of actions) void action.resendItems();
+};
+
+streamDeck.settings.onDidReceiveGlobalSettings(handleGlobalSettings);
+
+for (const action of actions) streamDeck.actions.registerAction(action);
 
 // Global settings events no longer fire on startup (SDK v3), so start
 // syncing with the configured device once connected.

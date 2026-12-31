@@ -46,6 +46,7 @@ All actions support multi-zone devices (main, zone2, zone3, …).
 
 - Only the choices the device has are offered; features the model lacks are left out.
 - When the device has none at all, the list shows "Not available on this device".
+- When the device does not answer, the list shows "Could not reach the device". The lists load again when you change the IP address or port.
 
 ### When a key shows a check mark but nothing changes
 

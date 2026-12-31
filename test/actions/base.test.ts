@@ -1,6 +1,7 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import streamDeck from "@elgato/streamdeck";
 
+import { UNREACHABLE } from "../../src/actions/base";
 import { SetVolumeAction } from "../../src/actions/volume";
 import { updateState } from "../../src/yxc/state";
 import { deviceOffline, fakeKey, features, flush, lastTitle, mockDevice } from "../helpers";
@@ -111,13 +112,67 @@ describe("DeviceAction Property Inspector", () => {
     expect(sendToPI).not.toHaveBeenCalled();
   });
 
-  it("logs and sends nothing when the list cannot be loaded", async () => {
+  it("says so, and logs, when the list cannot be loaded", async () => {
     deviceOffline();
 
     await askPI(new SetVolumeAction(), fakeKey({}), { event: "getZones" });
+
+    expect(sentToPI()).toEqual({ event: "getZones", items: [UNREACHABLE] });
+    expect(streamDeck.logger.error).toHaveBeenCalledWith("getZones failed", expect.any(TypeError));
+  });
+
+  it("does not replace a newer list with the late failure of an earlier request", async () => {
+    let failFirst = (_error: Error): void => undefined;
+    const first = new Promise<Response>((_resolve, reject) => {
+      failFirst = reject;
+    });
+    jest.spyOn(globalThis, "fetch").mockReturnValue(first);
+    jest
+      .mocked(streamDeck.settings.getGlobalSettings)
+      .mockResolvedValueOnce({ ipAddress: "192.0.2.99", port: "80" });
+    const action = new SetVolumeAction();
+    const early = askPI(action, fakeKey({}), { event: "getZones" });
     await flush();
 
+    mockDevice({ "/v1/system/getFeatures": features() });
+    await askPI(action, fakeKey({}), { event: "getZones" });
+    failFirst(new TypeError("fetch failed"));
+    await early;
+
+    expect(sendToPI).toHaveBeenCalledTimes(1);
+    expect(sentToPI()).not.toEqual({ event: "getZones", items: [UNREACHABLE] });
+  });
+});
+
+describe("DeviceAction.resendItems", () => {
+  const setOpen = (id: string | undefined): void => {
+    (streamDeck.ui as { action?: { id: string } }).action = id === undefined ? undefined : { id };
+  };
+  afterEach(() => setOpen(undefined));
+
+  it("sends every list of the key whose settings are open", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+    const action = new SetVolumeAction();
+    appear(action, fakeKey({ zone: "main" }, "open-1"));
+    setOpen("open-1");
+
+    await action.resendItems();
+
+    expect(
+      sendToPI.mock.calls.map(([payload]) => (payload as { event: string }).event).sort(),
+    ).toEqual(["getVolumeActions", "getVolumeSteps", "getZones"]);
+  });
+
+  it.each([
+    ["another action's settings are", "other"],
+    ["no settings are", undefined],
+  ])("sends nothing when %s open", async (_name, id) => {
+    const action = new SetVolumeAction();
+    appear(action, fakeKey({ zone: "main" }, "open-2"));
+    setOpen(id);
+
+    await action.resendItems();
+
     expect(sendToPI).not.toHaveBeenCalled();
-    expect(streamDeck.logger.error).toHaveBeenCalledWith("getZones failed", expect.any(TypeError));
   });
 });
