@@ -3,7 +3,15 @@ import streamDeck from "@elgato/streamdeck";
 
 import { presetName, RecallPresetAction } from "../../src/actions/preset";
 import { updateState } from "../../src/yxc/state";
-import { askItems, fakeKey, features, lastTitle, mockDevice, press } from "../helpers";
+import {
+  askItems,
+  deviceOffline,
+  fakeKey,
+  features,
+  lastTitle,
+  mockDevice,
+  press,
+} from "../helpers";
 
 describe("RecallPresetAction", () => {
   it.each([
@@ -41,6 +49,23 @@ describe("RecallPresetAction", () => {
       { label: "Recall", value: "recall" },
       { label: "Store current (overwrites)", value: "store" },
     ]);
+  });
+
+  it.each([
+    ["both", features(), ["tuner", "netusb"]],
+    ["no tuner", features({ tuner: undefined }), ["netusb"]],
+  ])("lists the sources of a device with %s", async (_name, body, expected) => {
+    mockDevice({ "/v1/system/getFeatures": body });
+
+    const items = await askItems(new RecallPresetAction(), "getPresetSources");
+
+    expect(items?.map((item) => (item as { value: string }).value)).toEqual(expected);
+  });
+
+  it("lists every source when the device cannot be asked", async () => {
+    deviceOffline();
+
+    expect(await askItems(new RecallPresetAction(), "getPresetSources")).toHaveLength(2);
   });
 
   it("lists tuner bands, and says Net/USB does not use them", async () => {

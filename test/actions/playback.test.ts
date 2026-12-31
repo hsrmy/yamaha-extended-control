@@ -2,7 +2,16 @@ import { describe, expect, it } from "@jest/globals";
 
 import { PlaybackAction } from "../../src/actions/playback";
 import { updateState } from "../../src/yxc/state";
-import { askItems, fakeKey, lastTitle, mockDevice, press, release } from "../helpers";
+import {
+  askItems,
+  deviceOffline,
+  fakeKey,
+  features,
+  lastTitle,
+  mockDevice,
+  press,
+  release,
+} from "../helpers";
 
 describe("PlaybackAction", () => {
   it.each([
@@ -102,6 +111,22 @@ describe("PlaybackAction", () => {
     new PlaybackAction().onWillAppear(key as never);
 
     expect(lastTitle(key)).toBe(expected);
+  });
+
+  it("lists CD only when the device has it", async () => {
+    const netusb = { label: "Net/USB", value: "netusb" };
+    const cd = { label: "CD", value: "cd" };
+    const action = new PlaybackAction();
+
+    mockDevice({ "/v1/system/getFeatures": features() });
+    expect(await askItems(action, "getPlaybackSources")).toEqual([netusb, cd]);
+
+    const system = { ...features().system, input_list: [{ id: "hdmi1" }] };
+    mockDevice({ "/v1/system/getFeatures": features({ system }) });
+    expect(await askItems(action, "getPlaybackSources")).toEqual([netusb]);
+
+    deviceOffline();
+    expect(await askItems(action, "getPlaybackSources")).toEqual([netusb, cd]);
   });
 
   it("lists only the commands the chosen source has", async () => {

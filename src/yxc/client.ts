@@ -9,6 +9,7 @@ import type {
   RangeStep,
   SourceId,
   SystemFuncId,
+  TunerFuncId,
   ZoneFeatures,
   ZoneId,
 } from "../types/yxc";
@@ -173,6 +174,10 @@ export const getSourceIds = async (): Promise<SourceId[]> => {
 
   return sources;
 };
+
+/** Functions of the tuner, including the bands it has; empty when there is no tuner. */
+export const getTunerFuncIds = async (): Promise<TunerFuncId[]> =>
+  (await getFeatures()).tuner?.func_list ?? [];
 
 /** Preset numbers of a source, from 1 to the number the device reports. */
 export const getPresetNumbers = async (source: PresetSource): Promise<number[]> =>

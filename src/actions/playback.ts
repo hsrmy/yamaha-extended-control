@@ -4,7 +4,7 @@ import type { JsonObject } from "@elgato/utils";
 import { keyIn, keysOf, toItems, toPascalCase } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
-import { DeviceAction } from "./base";
+import { availableSources, DeviceAction } from "./base";
 
 type PlaybackSource = "netusb" | "cd";
 
@@ -160,7 +160,8 @@ export class PlaybackAction extends DeviceAction<PlaybackParams> {
 
   protected override datasources() {
     return {
-      getPlaybackSources: () => toItems(BOTH, (source) => SOURCE_LABELS[source]),
+      getPlaybackSources: async () =>
+        toItems(await availableSources(BOTH), (source) => SOURCE_LABELS[source]),
       // Commands differ by source (e.g. the tray is CD only).
       getPlaybackCommands: (settings: Partial<PlaybackParams>) => {
         const source = sourceOf(settings);

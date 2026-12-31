@@ -7,7 +7,7 @@ import { getPresetNumbers, getTunerPresetBands } from "../yxc/client";
 import { Command, sendYxcCommand } from "../yxc/command";
 import { refreshPresets } from "../yxc/refresh";
 import type { PresetState } from "../yxc/state";
-import { ZoneAction, zoneOf } from "./base";
+import { availableSources, ZoneAction, zoneOf } from "./base";
 
 type Operation = "recall" | "store";
 
@@ -95,7 +95,8 @@ export class RecallPresetAction extends ZoneAction<PresetParams> {
 
   protected override datasources() {
     return {
-      getPresetSources: () => toItems(keysOf(SOURCE_LABELS), (source) => SOURCE_LABELS[source]),
+      getPresetSources: async () =>
+        toItems(await availableSources(keysOf(SOURCE_LABELS)), (source) => SOURCE_LABELS[source]),
       getPresetOperations: () => toItems(OPERATIONS, (operation) => OPERATION_LABELS[operation]),
       // Bands and preset counts depend on the source chosen on this key.
       getPresetBands: async (settings: Partial<PresetParams>) =>

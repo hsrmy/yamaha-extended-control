@@ -1,10 +1,10 @@
 import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 
-import type { FrequencyBand } from "../types/yxc";
+import type { FrequencyBand, TunerFuncId } from "../types/yxc";
 import { frequencyLabel, keyIn, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
-import { getTunerRange } from "../yxc/client";
+import { getTunerFuncIds, getTunerRange } from "../yxc/client";
 import { alertOnError, Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
 import { refreshSource } from "../yxc/refresh";
 import type { TunerState } from "../yxc/state";
@@ -12,6 +12,8 @@ import { DeviceAction } from "./base";
 
 type CommandDef = {
   label: string;
+  /** The band the command is for; without one, it is for every tuner. */
+  band?: TunerFuncId;
 } & (
   | { command: Command }
   /** setFreq `tuning` value; the band is taken from the tuner's current state. */
@@ -25,19 +27,19 @@ const switchPreset = (dir: string): Command => ({ name: "switchPreset", params: 
 const setDabService = (dir: string): Command => ({ name: "setDabService", params: { dir } });
 
 const COMMANDS = {
-  band_am: { label: "AM", command: setBand("am") },
-  band_fm: { label: "FM", command: setBand("fm") },
-  band_dab: { label: "DAB", command: setBand("dab") },
+  band_am: { label: "AM", band: "am", command: setBand("am") },
+  band_fm: { label: "FM", band: "fm", command: setBand("fm") },
+  band_dab: { label: "DAB", band: "dab", command: setBand("dab") },
   tune_up: { label: "Tune +", tuning: "up" },
   tune_down: { label: "Tune -", tuning: "down" },
   seek_up: { label: "Seek +", tuning: "auto_up" },
   seek_down: { label: "Seek -", tuning: "auto_down" },
-  direct_fm: { label: "FM Direct", direct: "fm" },
-  direct_am: { label: "AM Direct", direct: "am" },
+  direct_fm: { label: "FM Direct", band: "fm", direct: "fm" },
+  direct_am: { label: "AM Direct", band: "am", direct: "am" },
   preset_next: { label: "Preset +", command: switchPreset("next") },
   preset_previous: { label: "Preset -", command: switchPreset("previous") },
-  dab_service_next: { label: "DAB +", command: setDabService("next") },
-  dab_service_previous: { label: "DAB -", command: setDabService("previous") },
+  dab_service_next: { label: "DAB +", band: "dab", command: setDabService("next") },
+  dab_service_previous: { label: "DAB -", band: "dab", command: setDabService("previous") },
 } satisfies Record<string, CommandDef>;
 
 type CommandId = keyof typeof COMMANDS;
@@ -49,6 +51,17 @@ type TunerParams = JsonObject & {
 };
 
 const COMMAND_IDS = keysOf(COMMANDS);
+
+/** The commands for the bands the tuner has, or all of them when the device cannot be asked. */
+const availableCommands = async (): Promise<CommandId[]> => {
+  const funcs = await getTunerFuncIds().catch(() => undefined);
+  if (!funcs) return COMMAND_IDS;
+  if (funcs.length === 0) return [];
+  return COMMAND_IDS.filter((id) => {
+    const { band }: CommandDef = COMMANDS[id];
+    return !band || funcs.includes(band);
+  });
+};
 
 /** The key's command; undefined (not set up) when the stored one is not in COMMANDS. */
 const commandOf = (settings?: Partial<TunerParams>): CommandId | undefined =>
@@ -133,7 +146,7 @@ export class TunerAction extends DeviceAction<TunerParams> {
 
   protected override datasources() {
     return {
-      getTunerCommands: () => toItems(COMMAND_IDS, (id) => COMMANDS[id].label),
+      getTunerCommands: async () => toItems(await availableCommands(), (id) => COMMANDS[id].label),
     };
   }
 

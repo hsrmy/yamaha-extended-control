@@ -3,7 +3,16 @@ import streamDeck from "@elgato/streamdeck";
 
 import { TunerAction } from "../../src/actions/tuner";
 import { updateState } from "../../src/yxc/state";
-import { askItems, deviceOffline, fakeKey, lastTitle, mockDevice, press } from "../helpers";
+import { NOT_AVAILABLE } from "../../src/actions/base";
+import {
+  askItems,
+  deviceOffline,
+  fakeKey,
+  features,
+  lastTitle,
+  mockDevice,
+  press,
+} from "../helpers";
 
 describe("TunerAction", () => {
   it.each([
@@ -108,11 +117,44 @@ describe("TunerAction", () => {
     expect(streamDeck.logger.error).toHaveBeenCalledWith("tuner command failed", expect.anything());
   });
 
-  it("lists the commands", async () => {
-    const items = await askItems(new TunerAction(), "getTunerCommands");
+  const commandValues = async () =>
+    (await askItems(new TunerAction(), "getTunerCommands"))?.map(
+      (item) => (item as { value: string }).value,
+    );
 
-    expect(items).toHaveLength(13);
-    expect(items).toContainEqual({ label: "Seek +", value: "seek_up" });
+  it("lists only the commands for the bands the tuner has", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
+
+    const values = await commandValues();
+
+    expect(values).toEqual(expect.arrayContaining(["band_am", "direct_fm", "seek_up"]));
+    expect(values?.filter((value) => value.includes("dab"))).toEqual([]);
+  });
+
+  it("leaves out AM for a tuner with FM and DAB", async () => {
+    mockDevice({
+      "/v1/system/getFeatures": features({
+        tuner: { func_list: ["fm", "rds", "dab"], preset: { type: "separate", num: 40 } },
+      }),
+    });
+
+    const values = await commandValues();
+
+    expect(values).toEqual(expect.arrayContaining(["band_dab", "dab_service_next", "direct_fm"]));
+    expect(values).not.toContain("band_am");
+    expect(values).not.toContain("direct_am");
+  });
+
+  it("lists every command when the device cannot be asked", async () => {
+    deviceOffline();
+
+    expect(await commandValues()).toHaveLength(13);
+  });
+
+  it("says so when the device has no tuner", async () => {
+    mockDevice({ "/v1/system/getFeatures": features({ tuner: undefined }) });
+
+    expect(await askItems(new TunerAction(), "getTunerCommands")).toEqual([NOT_AVAILABLE]);
   });
 
   it.each([

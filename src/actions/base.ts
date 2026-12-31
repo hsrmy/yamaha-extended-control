@@ -8,10 +8,10 @@ import streamDeck, {
 import type { JsonObject, JsonValue } from "@elgato/utils";
 
 import type { Item } from "../types/sdpi";
-import type { ZoneFeatures, ZoneId } from "../types/yxc";
+import type { SourceId, ZoneFeatures, ZoneId } from "../types/yxc";
 import { eventOf, toNamedItems } from "../libs/common";
 import { Binder, ImageState, IsOn, Render, show, unbindDisplay } from "../libs/display";
-import { getZoneFeatures, getZoneIds } from "../yxc/client";
+import { getSourceIds, getZoneFeatures, getZoneIds } from "../yxc/client";
 import { refreshNames } from "../yxc/refresh";
 import { getState } from "../yxc/state";
 import type { ZoneState } from "../yxc/state";
@@ -66,6 +66,12 @@ export const supportedOnly = async <I extends string>(
 ): Promise<I[]> => {
   const features = await getZoneFeatures(zone).catch(() => undefined);
   return features ? ids.filter((id) => supports(features, id)) : [...ids];
+};
+
+/** The `ids` the device has, or all of them when it cannot be asked. */
+export const availableSources = async <S extends SourceId>(ids: readonly S[]): Promise<S[]> => {
+  const sources = await getSourceIds().catch(() => undefined);
+  return sources ? ids.filter((id) => sources.includes(id)) : [...ids];
 };
 
 /** Zones labelled with their room names, e.g. "Living Room". */
