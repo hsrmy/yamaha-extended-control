@@ -17,10 +17,12 @@ jest.doMock("node:dgram", () => ({ createSocket }));
 
 // Loaded after the dgram mock is in place.
 let events: typeof import("../../src/yxc/events");
+let refresh: typeof import("../../src/yxc/refresh");
 let state: typeof import("../../src/yxc/state");
 
 beforeAll(async () => {
   events = await import("../../src/yxc/events");
+  refresh = await import("../../src/yxc/refresh");
   state = await import("../../src/yxc/state");
 });
 
@@ -229,7 +231,7 @@ describe("event messages", () => {
       },
     });
 
-    await events.refreshPresets("tuner");
+    await refresh.refreshPresets("tuner");
 
     expect(state.getState("presets").tuner).toEqual({
       am: [],
@@ -320,7 +322,7 @@ describe("refreshZone / refreshSource", () => {
       "/v1/cd/getPlayInfo": { response_code: 0, playback: "stop" },
     });
 
-    await expect(events.refreshZone("zone3")).resolves.toMatchObject({ direct: true });
-    await expect(events.refreshSource("cd")).resolves.toMatchObject({ playback: "stop" });
+    await expect(refresh.refreshZone("zone3")).resolves.toMatchObject({ direct: true });
+    await expect(refresh.refreshSource("cd")).resolves.toMatchObject({ playback: "stop" });
   });
 });

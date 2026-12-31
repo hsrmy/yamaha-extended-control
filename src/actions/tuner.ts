@@ -6,7 +6,7 @@ import { frequencyLabel, keyIn, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { getTunerRange } from "../yxc/client";
 import { alertOnError, Command, CommandFeedback, sendYxcCommand } from "../yxc/command";
-import { refreshSource } from "../yxc/events";
+import { refreshSource } from "../yxc/refresh";
 import type { TunerState } from "../yxc/state";
 import { DeviceAction } from "./base";
 
@@ -55,10 +55,7 @@ const commandOf = (settings?: Partial<TunerParams>): CommandId | undefined =>
   keyIn(COMMANDS, settings?.command ?? "preset_next");
 
 /** The frequency setting in kHz, the unit the device uses for both bands; undefined if not a number. */
-export const directKHz = (
-  band: FrequencyBand,
-  frequency: string | undefined,
-): number | undefined => {
+const directKHz = (band: FrequencyBand, frequency: string | undefined): number | undefined => {
   if (!frequency || !/^\d+(\.\d+)?$/.test(frequency.trim())) return undefined;
   const value = Number(frequency);
   return band === "fm" ? Math.round(value * 1000) : value;

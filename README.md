@@ -193,6 +193,7 @@ src/
 │   ├── client.ts          # HTTP client, features (zones, inputs, sources, scenes, presets, sound programs)
 │   ├── command.ts         # Sends a control command and shows OK / Alert
 │   ├── events.ts          # Receives YXC event notifications (UDP 41100), keeps subscription alive
+│   ├── refresh.ts         # Reads the current state from the device into state.ts
 │   └── state.ts           # Last known state of each zone, playback source and the system
 ├── libs/
 │   ├── display.ts         # Shows zone / source state on keys

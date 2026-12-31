@@ -12,15 +12,15 @@ import type { ZoneFeatures, ZoneId } from "../types/yxc";
 import { eventOf, toNamedItems } from "../libs/common";
 import { Binder, ImageState, IsOn, Render, show, unbindDisplay } from "../libs/display";
 import { getZoneFeatures, getZoneIds } from "../yxc/client";
-import { refreshNames } from "../yxc/events";
+import { refreshNames } from "../yxc/refresh";
 import { getState } from "../yxc/state";
 import type { ZoneState } from "../yxc/state";
 
 /** Settings shared by zone actions: the zone the key controls. */
-export type ZoneSettings = JsonObject & { zone: ZoneId };
+type ZoneSettings = JsonObject & { zone: ZoneId };
 
 /** Builds the options of one Property Inspector dropdown from the key's settings. */
-export type Datasource<T> = (settings: Partial<T>) => Item[] | Promise<Item[]>;
+type Datasource<T> = (settings: Partial<T>) => Item[] | Promise<Item[]>;
 
 /**
  * Shown, and not selectable, in a dropdown the device has nothing for (e.g.

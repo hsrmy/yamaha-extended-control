@@ -5,7 +5,7 @@ import { frequencyLabel, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, show } from "../libs/display";
 import { getPresetNumbers, getTunerPresetBands } from "../yxc/client";
 import { Command, sendYxcCommand } from "../yxc/command";
-import { refreshPresets } from "../yxc/events";
+import { refreshPresets } from "../yxc/refresh";
 import type { PresetState } from "../yxc/state";
 import { ZoneAction, zoneOf } from "./base";
 

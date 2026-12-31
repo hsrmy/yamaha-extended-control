@@ -18,9 +18,9 @@ export type ZoneState = Status<GetZoneStatusResponse> & {
   /** The input's audio signal, from getSignalInfo. */
   signal?: SignalAudio;
 };
-export type NetusbState = Status<GetNetusbPlayInfoResponse>;
+type NetusbState = Status<GetNetusbPlayInfoResponse>;
 export type TunerState = Status<GetTunerPlayInfoResponse>;
-export type CdState = Status<GetCdPlayInfoResponse>;
+type CdState = Status<GetCdPlayInfoResponse>;
 /** Device-wide settings from system/getFuncStatus (speakers, HDMI out, dimmer, …). */
 export type SystemState = Status<GetFuncStatusResponse>;
 

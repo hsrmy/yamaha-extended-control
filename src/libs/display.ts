@@ -15,7 +15,7 @@ export type ImageState = 0 | 1;
  * The part of a key action that status display needs. `setState` switches
  * between the action's two images; keys have it, dials do not.
  */
-export type TitleTarget = {
+type TitleTarget = {
   setTitle: (title: string) => Promise<void>;
   setState?: (state: ImageState) => Promise<void>;
 };

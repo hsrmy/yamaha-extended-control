@@ -3,7 +3,7 @@ import { action, KeyDownEvent } from "@elgato/streamdeck";
 import type { SignalAudio, ZoneId } from "../types/yxc";
 import { keyTitle, Render } from "../libs/display";
 import { alertOnError } from "../yxc/command";
-import { refreshSignal } from "../yxc/events";
+import { refreshSignal } from "../yxc/refresh";
 import { ZoneAction, zoneOf } from "./base";
 
 type SignalInfoParams = {

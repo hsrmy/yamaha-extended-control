@@ -5,7 +5,7 @@ import { keyIn, keysOf, toItems } from "../libs/common";
 import { keyTitle, Render } from "../libs/display";
 import { getZoneRange } from "../yxc/client";
 import { alertOnError, CommandFeedback, sendYxcCommand } from "../yxc/command";
-import { refreshZone } from "../yxc/events";
+import { refreshZone } from "../yxc/refresh";
 import type { ZoneState } from "../yxc/state";
 import { supportedOnly, ZoneAction, zoneOf } from "./base";
 

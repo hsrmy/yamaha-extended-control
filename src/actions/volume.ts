@@ -5,7 +5,7 @@ import { keysOf, toItems } from "../libs/common";
 import { IsOn, keyTitle, onOff, Render } from "../libs/display";
 import { getVolumeSteps } from "../yxc/client";
 import { alertOnError, sendYxcCommand } from "../yxc/command";
-import { refreshZone } from "../yxc/events";
+import { refreshZone } from "../yxc/refresh";
 import type { ZoneState } from "../yxc/state";
 import { ZoneAction, zoneOf } from "./base";
 import { sendSwitch, SwitchMode } from "./switch";

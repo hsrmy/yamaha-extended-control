@@ -5,7 +5,7 @@ import { keyIn, keysOf, toItems } from "../libs/common";
 import { Binder, keyTitle, onOff, show } from "../libs/display";
 import { getSystemFuncIds } from "../yxc/client";
 import { alertOnError } from "../yxc/command";
-import { refreshSystem } from "../yxc/events";
+import { refreshSystem } from "../yxc/refresh";
 import { DeviceAction } from "./base";
 import { sendSwitch, SWITCH_MODES, SwitchMode } from "./switch";
 
