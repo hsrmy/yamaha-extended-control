@@ -31,9 +31,14 @@ const APP_HEADERS = {
  */
 const TIMEOUT_MS = 5000;
 
+/** The port used until another one is entered. */
+export const DEFAULT_PORT = "80";
+
 const getEndpoint = async (): Promise<string> => {
-  const { ipAddress, port } = await streamDeck.settings.getGlobalSettings<GlobalSettings>();
-  const host = Number(port) === 80 ? ipAddress : `${ipAddress}:${port}`;
+  const settings = await streamDeck.settings.getGlobalSettings<GlobalSettings>();
+  const { ipAddress } = settings;
+  const port = settings.port || DEFAULT_PORT;
+  const host = port === DEFAULT_PORT ? ipAddress : `${ipAddress}:${port}`;
   return `http://${host}/YamahaExtendedControl`;
 };
 

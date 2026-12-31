@@ -1,4 +1,6 @@
+/** Settings shared by every key, as the Property Inspector's text fields store them. */
 export type GlobalSettings = {
   ipAddress: string;
-  port: number;
+  /** Unset until something is typed in the field. */
+  port?: string;
 };

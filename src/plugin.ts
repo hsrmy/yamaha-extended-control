@@ -19,6 +19,7 @@ import { SystemSettingAction } from "./actions/system-setting";
 import { SetDimmerAction } from "./actions/dimmer";
 import { SetSpeakerPatternAction } from "./actions/speaker-pattern";
 import { SignalInfoAction } from "./actions/signal-info";
+import { DEFAULT_PORT } from "./yxc/client";
 import { startSync } from "./yxc/events";
 
 streamDeck.logger.setLevel("info");
@@ -29,7 +30,7 @@ streamDeck.logger.setLevel("info");
  */
 const handleGlobalSettings = (ev: DidReceiveGlobalSettingsEvent<GlobalSettings>): void => {
   const { ipAddress, port } = ev.settings;
-  streamDeck.logger.info(`Received global settings: ${ipAddress}:${port}`);
+  streamDeck.logger.info(`Received global settings: ${ipAddress}:${port || DEFAULT_PORT}`);
   startSync();
 };
 

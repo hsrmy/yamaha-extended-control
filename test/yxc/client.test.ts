@@ -37,13 +37,25 @@ describe("yxcGet", () => {
   });
 
   it("includes the port in the URL unless it is 80", async () => {
-    getGlobalSettings.mockResolvedValueOnce({ ipAddress: "192.0.2.9", port: 8080 });
+    getGlobalSettings.mockResolvedValueOnce({ ipAddress: "192.0.2.9", port: "8080" });
     const fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
 
     await yxcGet("/v1/system/getDeviceInfo");
 
     expect(fetchSpy).toHaveBeenCalledWith(
       "http://192.0.2.9:8080/YamahaExtendedControl/v1/system/getDeviceInfo",
+      expect.anything(),
+    );
+  });
+
+  it.each([[undefined], [""]])("uses port 80 when the port is %j", async (port) => {
+    getGlobalSettings.mockResolvedValueOnce({ ipAddress: "192.0.2.9", port });
+    const fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
+
+    await yxcGet("/v1/main/getStatus");
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://192.0.2.9/YamahaExtendedControl/v1/main/getStatus",
       expect.anything(),
     );
   });
@@ -181,8 +193,8 @@ describe("getFeatures requests", () => {
 
   it("are not shared between device addresses", async () => {
     getGlobalSettings
-      .mockResolvedValueOnce({ ipAddress: "192.0.2.8", port: 80 })
-      .mockResolvedValueOnce({ ipAddress: "192.0.2.9", port: 80 });
+      .mockResolvedValueOnce({ ipAddress: "192.0.2.8", port: "80" })
+      .mockResolvedValueOnce({ ipAddress: "192.0.2.9", port: "80" });
     const fetchSpy = jest.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
       Response.json(
         features({

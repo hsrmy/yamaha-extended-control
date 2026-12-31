@@ -14,7 +14,7 @@ export const action =
 export const streamDeck = {
   logger: { info: jest.fn(), error: jest.fn(), setLevel: jest.fn() },
   settings: {
-    getGlobalSettings: jest.fn(async () => ({ ipAddress: "192.0.2.1", port: 80 })),
+    getGlobalSettings: jest.fn(async () => ({ ipAddress: "192.0.2.1", port: "80" })),
     onDidReceiveGlobalSettings: jest.fn(),
   },
   ui: { sendToPropertyInspector: jest.fn(async (_payload: unknown) => undefined) },
