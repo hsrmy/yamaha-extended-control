@@ -39,6 +39,7 @@ describe("DeviceAction display", () => {
   });
 
   it("follows the new zone when the settings change", async () => {
+    mockDevice({ "/v1/system/getFeatures": features() });
     const action = new SetVolumeAction();
     const key = fakeKey({ zone: "main" }, "base-3");
     appear(action, key);

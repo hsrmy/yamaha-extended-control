@@ -34,6 +34,10 @@ export class SetSoundProgramAction extends ZoneAction<SoundProgramParams> {
     };
   }
 
+  protected override dependentDatasources() {
+    return { getSoundPrograms: ["zone"] } as const;
+  }
+
   override async onKeyDown(ev: KeyDownEvent<SoundProgramParams>): Promise<void> {
     const { program } = ev.payload.settings ?? {};
     await sendYxcCommand(

@@ -21,6 +21,10 @@ export class RecallSceneAction extends ZoneAction<SceneParams> {
     };
   }
 
+  protected override dependentDatasources() {
+    return { getScenes: ["zone"] } as const;
+  }
+
   override async onKeyDown(ev: KeyDownEvent<SceneParams>): Promise<void> {
     const { scene } = ev.payload.settings ?? {};
     await sendYxcCommand(

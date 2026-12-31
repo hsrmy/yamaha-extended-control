@@ -48,6 +48,10 @@ export class SetVolumeAction extends ZoneAction<VolumeActionParams> {
     };
   }
 
+  protected override dependentDatasources() {
+    return { getVolumeSteps: ["zone"] } as const;
+  }
+
   override async onKeyDown(ev: KeyDownEvent<VolumeActionParams>): Promise<void> {
     const zone = zoneOf(ev.payload.settings);
     const volume = ev.payload.settings?.action ?? "up";

@@ -150,6 +150,10 @@ export class SoundAdjustAction extends ZoneAction<SoundAdjustParams> {
     };
   }
 
+  protected override dependentDatasources() {
+    return { getSoundParameters: ["zone"] } as const;
+  }
+
   override async onKeyDown(ev: KeyDownEvent<SoundAdjustParams>): Promise<void> {
     const zone = zoneOf(ev.payload.settings);
     const parameter = parameterOf(ev.payload.settings);

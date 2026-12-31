@@ -170,6 +170,10 @@ export class PlaybackAction extends DeviceAction<PlaybackParams> {
     };
   }
 
+  protected override dependentDatasources() {
+    return { getPlaybackCommands: ["source"] } as const;
+  }
+
   override async onKeyDown(ev: KeyDownEvent<PlaybackParams>): Promise<void> {
     const def = commandOf(ev.payload.settings);
     // A held command reports OK when it is released.

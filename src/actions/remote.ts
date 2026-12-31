@@ -55,6 +55,10 @@ export class RemoteKeyAction extends ZoneAction<RemoteParams> {
     };
   }
 
+  protected override dependentDatasources() {
+    return { getRemoteKeys: ["zone"] } as const;
+  }
+
   override async onKeyDown(ev: KeyDownEvent<RemoteParams>): Promise<void> {
     const command = commandFor(ev.payload.settings?.key);
     await sendYxcCommand(ev.action, zoneOf(ev.payload.settings), command);

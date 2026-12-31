@@ -59,6 +59,10 @@ export class SetActualVolumeAction extends ZoneAction<VolumeSetParams> {
     };
   }
 
+  protected override dependentDatasources() {
+    return { getVolumeModes: ["zone"] } as const;
+  }
+
   override async onKeyDown(ev: KeyDownEvent<VolumeSetParams>): Promise<void> {
     const zone = zoneOf(ev.payload.settings);
     const mode = modeOf(ev.payload.settings);

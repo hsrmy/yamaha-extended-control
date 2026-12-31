@@ -60,6 +60,10 @@ export class ZoneFeatureAction extends ZoneAction<ZoneFeatureParams> {
     };
   }
 
+  protected override dependentDatasources() {
+    return { getZoneFeatures: ["zone"] } as const;
+  }
+
   override async onKeyDown(ev: KeyDownEvent<ZoneFeatureParams>): Promise<void> {
     const zone = zoneOf(ev.payload.settings);
     const feature = featureOf(ev.payload.settings);
